@@ -7,12 +7,19 @@ import {
   FlatList,
   ActivityIndicator,
   StyleSheet,
-  Alert,
 } from 'react-native';
-import MapView, { Region, PROVIDER_DEFAULT } from 'react-native-maps';
+import MapView, { Region, PROVIDER_GOOGLE } from 'react-native-maps';
 import { ScreenWrapper } from '../../../components/layout';
-import { PrimaryButton, AppHeader } from '../../../components/common';
-import { useGooglePlaces, PlaceSuggestion } from '../../../hooks/useGooglePlaces';
+import {
+  PrimaryButton,
+  AppHeader,
+  AppText,
+  BottomSheet,
+} from '../../../components/common';
+import {
+  useGooglePlaces,
+  PlaceSuggestion,
+} from '../../../hooks/useGooglePlaces';
 import {
   requestLocationPermission,
   getCurrentLocation,
@@ -20,9 +27,16 @@ import {
   LocationData,
 } from '../../../utils/locationHelper';
 import { theme } from '../../../config/theme';
+import { showAppAlert } from '../../../utils/error';
 import MapPinBadgeSvg from '../../../assets/icons/mapPinBadge.svg';
 import SearchIconSvg from '../../../assets/icons/searchIcon.svg';
 import TargetGpsIconSvg from '../../../assets/icons/targetGpsIcon.svg';
+import HomeIconSvg from '../../../assets/icons/home.svg';
+import BriefcaseWorkIconSvg from '../../../assets/icons/briefcaseWorkIcon.svg';
+import LocationPinIconSvg from '../../../assets/icons/locationPinIcon.svg';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { useUpdateLocationMutation } from '../../../hooks/mutations/useProfileMutations';
+import { useAddressStore } from '../../../store/useAddressStore';
 import { styles } from './styles';
 
 const INITIAL_MAP_CAMERA_REGION: Region = {
@@ -43,6 +57,14 @@ export const LocationAccessScreen: React.FC<LocationAccessScreenProps> = ({
   onConfirmLocation,
   onBack,
 }) => {
+  const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+
+  const effectiveOnConfirm =
+    onConfirmLocation || route.params?.onConfirmLocation;
+  const effectiveOnBack =
+    onBack || (navigation.canGoBack() ? () => navigation.goBack() : undefined);
+
   const mapRef = useRef<MapView | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isInitialGpsPendingRef = useRef(true);
@@ -63,8 +85,40 @@ export const LocationAccessScreen: React.FC<LocationAccessScreenProps> = ({
     state: '',
   });
 
-  const { suggestions, isSearching, searchPlaces, getPlaceDetails, setSuggestions } =
-    useGooglePlaces();
+  const [isDetailsModalVisible, setIsDetailsModalVisible] = useState(false);
+  const [selectedTag, setSelectedTag] = useState<'Home' | 'Work' | 'Other'>(
+    'Home',
+  );
+  const [customTitle, setCustomTitle] = useState('');
+  const [formAddressLine, setFormAddressLine] = useState('');
+  const [formVillage, setFormVillage] = useState('');
+  const [formCity, setFormCity] = useState('');
+  const [formState, setFormState] = useState('');
+  const [formPincode, setFormPincode] = useState('');
+
+  useEffect(() => {
+    if (currentLocation.fullAddress || currentLocation.address) {
+      setFormAddressLine(
+        currentLocation.fullAddress || currentLocation.address || '',
+      );
+      setFormVillage(
+        currentLocation.addressLine ||
+          currentLocation.address.split(',')[0] ||
+          '',
+      );
+      setFormCity(currentLocation.city || '');
+      setFormState(currentLocation.state || '');
+      setFormPincode(currentLocation.pincode || '');
+    }
+  }, [currentLocation]);
+
+  const {
+    suggestions,
+    isSearching,
+    searchPlaces,
+    getPlaceDetails,
+    setSuggestions,
+  } = useGooglePlaces();
 
   const animateMapToRegion = useCallback((region: Region) => {
     try {
@@ -149,12 +203,17 @@ export const LocationAccessScreen: React.FC<LocationAccessScreenProps> = ({
         reverseGeocode(r.latitude, r.longitude);
       }, DEBOUNCE_MS);
     },
-    [reverseGeocode]
+    [reverseGeocode],
   );
 
   const handleSelectPlace = async (item: PlaceSuggestion) => {
-    const mainText = item.structured_formatting?.main_text || item.description.split(',')[0];
-    const details = await getPlaceDetails(item.place_id, item.description, mainText);
+    const mainText =
+      item.structured_formatting?.main_text || item.description.split(',')[0];
+    const details = await getPlaceDetails(
+      item.place_id,
+      item.description,
+      mainText,
+    );
     if (details) {
       isInitialGpsPendingRef.current = false;
       const loc: LocationData = {
@@ -180,16 +239,111 @@ export const LocationAccessScreen: React.FC<LocationAccessScreenProps> = ({
     }
   };
 
-  const handleConfirm = () => {
-    if (!currentLocation || !currentLocation.latitude || currentLocation.latitude === 0) {
-      Alert.alert(
+  const [isConfirming, setIsConfirming] = useState(false);
+  const updateLocationMutation = useUpdateLocationMutation();
+
+  const handleOpenDetailsModal = () => {
+    if (
+      !currentLocation ||
+      !currentLocation.latitude ||
+      currentLocation.latitude === 0
+    ) {
+      showAppAlert(
         'Invalid Location',
-        'Valid address is not selected. Please search your location or select on map.'
+        'Valid address is not selected yet. Please search your location or select on map.',
       );
       return;
     }
-    if (onConfirmLocation) {
-      onConfirmLocation(currentLocation);
+    setFormAddressLine(
+      currentLocation.fullAddress || currentLocation.address || '',
+    );
+    setFormVillage(
+      currentLocation.addressLine ||
+        currentLocation.address?.split(',')[0] ||
+        '',
+    );
+    setFormCity(currentLocation.city || '');
+    setFormState(currentLocation.state || '');
+    setFormPincode(currentLocation.pincode || '');
+    setIsDetailsModalVisible(true);
+  };
+
+  const handleSaveAddress = async () => {
+    const finalTitle =
+      selectedTag === 'Other' ? customTitle.trim() || 'Other' : selectedTag;
+
+    const finalAddressLine =
+      formAddressLine.trim() ||
+      currentLocation.fullAddress ||
+      currentLocation.address;
+    if (!finalAddressLine) {
+      showAppAlert(
+        'Required Field',
+        'Please enter address line / flat / house details.',
+      );
+      return;
+    }
+
+    const finalCity = formCity.trim() || currentLocation.city || 'City';
+    const finalState = formState.trim() || currentLocation.state || 'State';
+    const finalPincode = formPincode.trim() || currentLocation.pincode || '';
+    const finalVillage =
+      formVillage.trim() ||
+      currentLocation.addressLine ||
+      currentLocation.address?.split(',')[0] ||
+      '';
+
+    const isFromManageAddress = Boolean(route.params?.fromManageAddress);
+    setIsConfirming(true);
+    try {
+      if (!isFromManageAddress) {
+        await updateLocationMutation.mutateAsync({
+          label: finalTitle,
+          village: finalVillage || finalCity,
+          city: finalCity,
+          state: finalState,
+          pincode: finalPincode,
+          latitude: currentLocation.latitude,
+          longitude: currentLocation.longitude,
+          currentLatitude: currentLocation.latitude,
+          currentLongitude: currentLocation.longitude,
+        });
+      }
+
+      await useAddressStore.getState().addAddress(
+        {
+          title: finalTitle,
+          addressLine: finalAddressLine,
+          fullAddress: finalAddressLine,
+          label: finalTitle,
+          village: finalVillage,
+          city: finalCity,
+          state: finalState,
+          pincode: finalPincode,
+          country: 'India',
+          latitude: currentLocation.latitude,
+          longitude: currentLocation.longitude,
+        },
+        !isFromManageAddress,
+      );
+
+      setIsDetailsModalVisible(false);
+      if (effectiveOnConfirm) {
+        effectiveOnConfirm({
+          ...currentLocation,
+          address: finalTitle,
+          fullAddress: finalAddressLine,
+          city: finalCity,
+          state: finalState,
+          pincode: finalPincode,
+        });
+      } else if (navigation.canGoBack()) {
+        navigation.goBack();
+      }
+    } catch (err: any) {
+      console.log('[LocationAccessScreen] handleSaveAddress error:', err);
+    } finally {
+      setIsConfirming(false);
     }
   };
 
@@ -198,15 +352,15 @@ export const LocationAccessScreen: React.FC<LocationAccessScreenProps> = ({
       <View style={styles.container}>
         <AppHeader
           title="Location access"
-          showBack={Boolean(onBack)}
-          onBackPress={onBack}
+          showBack={Boolean(effectiveOnBack)}
+          onBackPress={effectiveOnBack}
           backgroundColor="transparent"
         />
 
         <View style={styles.mapWrapper}>
           <MapView
             ref={mapRef}
-            provider={PROVIDER_DEFAULT}
+            provider={PROVIDER_GOOGLE}
             style={StyleSheet.absoluteFill}
             initialRegion={INITIAL_MAP_CAMERA_REGION}
             onMapReady={() => {
@@ -224,19 +378,28 @@ export const LocationAccessScreen: React.FC<LocationAccessScreenProps> = ({
 
           <View pointerEvents="none" style={styles.pinAnchor}>
             <View style={styles.pinBadge}>
-              <MapPinBadgeSvg width={28} height={28} color={theme.colors.purple} />
+              <MapPinBadgeSvg
+                width={28}
+                height={28}
+                color={theme.colors.purple}
+              />
             </View>
           </View>
 
           <View style={styles.searchOverlayContainer}>
             <View style={styles.searchInputWrapper}>
-              <SearchIconSvg width={18} height={18} color={theme.colors.gray} style={{ marginRight: 10 }} />
+              <SearchIconSvg
+                width={18}
+                height={18}
+                color={theme.colors.gray}
+                style={styles.searchIcon}
+              />
               <TextInput
                 style={styles.searchInput}
                 placeholder="Search location or village"
                 placeholderTextColor={theme.colors.slateGray}
                 value={searchQuery}
-                onChangeText={(text) => {
+                onChangeText={text => {
                   setSearchQuery(text);
                   searchPlaces(text);
                 }}
@@ -252,11 +415,15 @@ export const LocationAccessScreen: React.FC<LocationAccessScreenProps> = ({
             {isSearchingFocused && searchQuery.trim().length > 0 && (
               <View style={styles.suggestionsCard}>
                 {isSearching ? (
-                  <ActivityIndicator size="small" color={theme.colors.purple} style={{ padding: 16 }} />
+                  <ActivityIndicator
+                    size="small"
+                    color={theme.colors.purple}
+                    style={styles.searchLoader}
+                  />
                 ) : (
                   <FlatList
                     data={suggestions}
-                    keyExtractor={(item) => item.place_id}
+                    keyExtractor={item => item.place_id}
                     keyboardShouldPersistTaps="handled"
                     renderItem={({ item }) => (
                       <TouchableOpacity
@@ -264,7 +431,8 @@ export const LocationAccessScreen: React.FC<LocationAccessScreenProps> = ({
                         onPress={() => handleSelectPlace(item)}
                       >
                         <Text style={styles.suggestionMainText}>
-                          {item.structured_formatting?.main_text || item.description}
+                          {item.structured_formatting?.main_text ||
+                            item.description}
                         </Text>
                         {item.structured_formatting?.secondary_text && (
                           <Text style={styles.suggestionSubText}>
@@ -284,25 +452,50 @@ export const LocationAccessScreen: React.FC<LocationAccessScreenProps> = ({
             activeOpacity={0.8}
             onPress={fetchGPS}
           >
-            <TargetGpsIconSvg width={22} height={22} color={theme.colors.purple} />
+            <TargetGpsIconSvg
+              width={22}
+              height={22}
+              color={theme.colors.purple}
+            />
           </TouchableOpacity>
         </View>
 
         <View style={styles.bottomCard}>
           <View style={styles.greenIconCircle}>
-            <MapPinBadgeSvg width={24} height={24} color={theme.colors.vibrantGreen} />
+            <MapPinBadgeSvg
+              width={24}
+              height={24}
+              color={theme.colors.vibrantGreen}
+            />
           </View>
 
           <Text style={styles.locationTitle} numberOfLines={1}>
             {currentLocation.address}
           </Text>
           <Text style={styles.locationSubtitle}>
-            {fetchingAddress ? 'Updating location...' : currentLocation.fullAddress || 'Selected service location'}
+            {fetchingAddress
+              ? 'Updating location...'
+              : currentLocation.fullAddress || 'Selected service location'}
           </Text>
 
+          <TouchableOpacity
+            style={styles.editDetailsButton}
+            activeOpacity={0.8}
+            onPress={handleOpenDetailsModal}
+          >
+            <Text style={styles.editDetailsText}>
+              ✏️ Edit House No., Pincode & Details
+            </Text>
+          </TouchableOpacity>
+
           <PrimaryButton
-            title="CONFIRM LOCATION"
-            onPress={handleConfirm}
+            title="CONFIRM & ENTER DETAILS"
+            onPress={handleOpenDetailsModal}
+            isLoading={
+              fetchingAddress ||
+              isConfirming ||
+              updateLocationMutation.isPending
+            }
             style={styles.confirmButton}
           />
 
@@ -314,6 +507,178 @@ export const LocationAccessScreen: React.FC<LocationAccessScreenProps> = ({
             <Text style={styles.adjustPinText}>Move Map to Adjust Pin</Text>
           </TouchableOpacity>
         </View>
+
+        <BottomSheet
+          visible={isDetailsModalVisible}
+          onClose={() => setIsDetailsModalVisible(false)}
+          title="Enter Address Details"
+          subtitle="Edit flat no., pincode, or label"
+          showHandleBar={true}
+          showCloseButton={true}
+          closeOnBackdropPress={true}
+          maxHeight="88%"
+        >
+          <AppText style={styles.fieldLabel}>Save address as</AppText>
+          <View style={styles.tagRow}>
+            {(['Home', 'Work', 'Other'] as const).map(tag => {
+              const isTagActive = selectedTag === tag;
+              const iconColor = isTagActive
+                ? theme.colors.primaryPurple
+                : theme.colors.gray;
+
+              return (
+                <TouchableOpacity
+                  key={tag}
+                  style={[
+                    styles.tagButton,
+                    isTagActive && styles.tagButtonActive,
+                  ]}
+                  activeOpacity={0.8}
+                  onPress={() => {
+                    setSelectedTag(tag);
+                    if (tag !== 'Other') {
+                      setCustomTitle(tag);
+                    } else if (
+                      customTitle === 'Home' ||
+                      customTitle === 'Work'
+                    ) {
+                      setCustomTitle('');
+                    }
+                  }}
+                >
+                  <View style={styles.tagInnerRow}>
+                    {tag === 'Home' && (
+                      <HomeIconSvg
+                        width={15}
+                        height={15}
+                        color={iconColor}
+                        style={styles.tagIcon}
+                      />
+                    )}
+                    {tag === 'Work' && (
+                      <BriefcaseWorkIconSvg
+                        width={15}
+                        height={15}
+                        color={iconColor}
+                        style={styles.tagIcon}
+                      />
+                    )}
+                    {tag === 'Other' && (
+                      <LocationPinIconSvg
+                        width={15}
+                        height={15}
+                        color={iconColor}
+                        style={styles.tagIcon}
+                      />
+                    )}
+                    <AppText
+                      style={[
+                        styles.tagText,
+                        isTagActive && styles.tagTextActive,
+                      ]}
+                    >
+                      {tag}
+                    </AppText>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {selectedTag === 'Other' && (
+            <View style={styles.inputGroup}>
+              <AppText style={styles.fieldSubLabel}>Label / Title *</AppText>
+              <TextInput
+                style={styles.modalInput}
+                placeholder="e.g. Parents' House, Office, Gym"
+                placeholderTextColor={theme.colors.slateGray}
+                value={customTitle}
+                onChangeText={setCustomTitle}
+              />
+            </View>
+          )}
+
+          <View style={styles.inputGroup}>
+            <AppText style={styles.fieldSubLabel}>
+              House / Flat / Road / Address Line *
+            </AppText>
+            <TextInput
+              style={[styles.modalInput, styles.multilineInput]}
+              placeholder="House/Flat No., Building name, Street"
+              placeholderTextColor={theme.colors.slateGray}
+              value={formAddressLine}
+              onChangeText={setFormAddressLine}
+              multiline
+              numberOfLines={2}
+            />
+          </View>
+
+          <View style={styles.inputGroup}>
+            <AppText style={styles.fieldSubLabel}>
+              Village / Area / Landmark
+            </AppText>
+            <TextInput
+              style={styles.modalInput}
+              placeholder="e.g. Utkarsh Vihar / Rajpur"
+              placeholderTextColor={theme.colors.slateGray}
+              value={formVillage}
+              onChangeText={setFormVillage}
+            />
+          </View>
+
+          <View style={styles.rowInputs}>
+            <View style={styles.halfInputGroupLeft}>
+              <AppText style={styles.fieldSubLabel}>City *</AppText>
+              <TextInput
+                style={styles.modalInput}
+                placeholder="City"
+                placeholderTextColor={theme.colors.slateGray}
+                value={formCity}
+                onChangeText={setFormCity}
+              />
+            </View>
+            <View style={styles.halfInputGroupRight}>
+              <AppText style={styles.fieldSubLabel}>State *</AppText>
+              <TextInput
+                style={styles.modalInput}
+                placeholder="State"
+                placeholderTextColor={theme.colors.slateGray}
+                value={formState}
+                onChangeText={setFormState}
+              />
+            </View>
+          </View>
+
+          <View style={styles.rowInputs}>
+            <View style={styles.halfInputGroupLeft}>
+              <AppText style={styles.fieldSubLabel}>Pincode *</AppText>
+              <TextInput
+                style={styles.modalInput}
+                placeholder="6-digit Pincode"
+                placeholderTextColor={theme.colors.slateGray}
+                keyboardType="numeric"
+                maxLength={6}
+                value={formPincode}
+                onChangeText={setFormPincode}
+              />
+            </View>
+            <View style={styles.halfInputGroupRight}>
+              <AppText style={styles.fieldSubLabel}>Country</AppText>
+              <TextInput
+                style={[styles.modalInput, styles.disabledInput]}
+                value="India"
+                editable={false}
+              />
+            </View>
+          </View>
+
+          <PrimaryButton
+            title="SAVE & PROCEED"
+            onPress={handleSaveAddress}
+            isLoading={isConfirming}
+            style={styles.saveAddressButton}
+          />
+        </BottomSheet>
       </View>
     </ScreenWrapper>
   );

@@ -5,4 +5,6 @@ export * from './CategoryModal';
 export * from './FilterSortingModal';
 export * from './CategoryGrid';
 export * from './CategoryTile';
+export * from './SubCategoryModal';
 export * from './ActiveFilterChips';
+export * from './WelzaaProfileSlider';

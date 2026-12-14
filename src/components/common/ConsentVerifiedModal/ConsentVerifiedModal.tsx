@@ -14,6 +14,17 @@ export const ConsentVerifiedModal: React.FC<ConsentVerifiedModalProps> = ({
   visible,
   onContinue,
 }) => {
+  const [isContinuing, setIsContinuing] = React.useState(false);
+
+  const handleContinue = () => {
+    if (isContinuing) return;
+    setIsContinuing(true);
+    setTimeout(() => {
+      setIsContinuing(false);
+      onContinue();
+    }, 400);
+  };
+
   return (
     <Modal
       visible={visible}
@@ -44,7 +55,9 @@ export const ConsentVerifiedModal: React.FC<ConsentVerifiedModalProps> = ({
 
                 <PrimaryButton
                   title="CONTINUE"
-                  onPress={onContinue}
+                  onPress={handleContinue}
+                  isLoading={isContinuing}
+                  loadingTitle="Continuing..."
                   style={styles.button}
                 />
               </SafeAreaView>

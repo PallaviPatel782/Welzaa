@@ -89,6 +89,9 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 14,
     backgroundColor: theme.colors.white,
   },
+  flagIcon: {
+    marginRight: 8,
+  },
   countryCode: {
     fontFamily: theme.fonts.bold,
     fontSize: 14,
@@ -144,6 +147,23 @@ export const styles = StyleSheet.create({
     fontSize: 13,
     color: theme.colors.black,
     flex: 1,
+  },
+  inputWrapperError: {
+    borderColor: theme.colors.badgePink,
+  },
+  errorText: {
+    fontFamily: theme.fonts.regular,
+    fontSize: 12,
+    color: theme.colors.badgePink,
+    marginTop: 4,
+  },
+  minorNoteText: {
+    fontFamily: theme.fonts.medium,
+    fontSize: 12,
+    color: theme.colors.purple,
+    marginTop: 0,
+    marginBottom: 16,
+    lineHeight: 16,
   },
   sendButton: {
     marginTop: 8,

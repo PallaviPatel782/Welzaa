@@ -1,14 +1,17 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { theme } from '../../config/theme';
+import { useNotificationUnreadCountQuery } from '../../hooks';
 
 import WalletSvg from '../../assets/icons/wallet.svg';
 import BellSvg from '../../assets/icons/bell.svg';
 import ChevronDownSvg from '../../assets/icons/chevronDown.svg';
-import LocationPinIconSvg from '../../assets/icons/locationPinIcon.svg';
+import HomeIconSvg from '../../assets/icons/home.svg';
+import BriefcaseWorkIconSvg from '../../assets/icons/briefcaseWorkIcon.svg';
 
 interface HomeHeaderProps {
   location?: string;
+  unreadCount?: number;
   onLocationPress?: () => void;
   onWalletPress?: () => void;
   onNotificationPress?: () => void;
@@ -16,17 +19,20 @@ interface HomeHeaderProps {
 }
 
 export const HomeHeader: React.FC<HomeHeaderProps> = ({
-  location = 'Abhay Niwas - Chinchwad, Pune, Pimpri Chinch...',
+  location = 'Select Location',
+  unreadCount: propUnreadCount,
   onLocationPress,
   onWalletPress,
   onNotificationPress,
   onSOSPress,
 }) => {
+  const { data: unreadData } = useNotificationUnreadCountQuery();
+  const unreadCount = propUnreadCount !== undefined ? propUnreadCount : (unreadData?.data?.unreadCount ?? 0);
   return (
     <View style={styles.container}>
       <View style={styles.topRow}>
         <Image
-          source={require('../../assets/logos/logo.png')}
+          source={require('../../assets/logos/homelogo.png')}
           style={styles.logoImage}
           resizeMode="contain"
         />
@@ -37,7 +43,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
             activeOpacity={0.7}
             onPress={onWalletPress}
           >
-            <WalletSvg width={20} height={20} />
+            <WalletSvg width={20} height={20} color={theme.colors.greenIcon} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -46,7 +52,13 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
             onPress={onNotificationPress}
           >
             <BellSvg width={20} height={20} />
-            <View style={styles.redBadge} />
+            {unreadCount > 0 && (
+              <View style={styles.redBadge}>
+                <Text style={styles.badgeText}>
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </Text>
+              </View>
+            )}
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -64,7 +76,21 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
         activeOpacity={0.7}
         onPress={onLocationPress}
       >
-        <LocationPinIconSvg width={15} height={15} color={theme.colors.black} style={styles.locationPin} />
+        {location?.toLowerCase().includes('office') || location?.toLowerCase().includes('work') ? (
+          <BriefcaseWorkIconSvg
+            width={16}
+            height={16}
+            color={theme.colors.black}
+            style={styles.locationPin}
+          />
+        ) : (
+          <HomeIconSvg
+            width={16}
+            height={16}
+            color={theme.colors.black}
+            style={styles.locationPin}
+          />
+        )}
 
         <Text style={styles.locationText} numberOfLines={1}>
           {location}
@@ -112,20 +138,32 @@ const styles = StyleSheet.create({
   },
   redBadge: {
     position: 'absolute',
-    top: 6,
-    right: 7,
-    width: 9,
-    height: 9,
-    borderRadius: 4.5,
-    backgroundColor: theme.colors.systemRed,
+    top: 4,
+    right: 4,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: theme.colors.red,
     borderWidth: 1.5,
     borderColor: theme.colors.white,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 2,
+    zIndex: 10,
+  },
+  badgeText: {
+    fontFamily: theme.fonts.bold,
+    fontSize: 9,
+    color: theme.colors.white,
+    textAlign: 'center',
+    includeFontPadding: false,
+    lineHeight: 11,
   },
   sosButton: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: theme.colors.charcoal,
+    backgroundColor: theme.colors.red,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: theme.colors.pureBlack,

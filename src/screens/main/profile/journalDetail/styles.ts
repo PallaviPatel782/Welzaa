@@ -68,8 +68,7 @@ export const styles = StyleSheet.create({
     color: theme.colors.dark,
   },
   tagPillGreen: {
-    alignSelf: 'flex-start',
-    backgroundColor: theme.colors.accentLime,
+    backgroundColor: theme.colors.green,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -79,4 +78,15 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     color: theme.colors.white,
   },
+  tagsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  loadingContainer: {
+    paddingVertical: 60,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });
+

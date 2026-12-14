@@ -1,7 +1,8 @@
 import { useState, useCallback, useRef } from 'react';
 import { reverseGeocodeLocation } from '../utils/locationHelper';
+import { ENV } from '../config/env';
 
-const GOOGLE_MAPS_API_KEY = 'AIzaSyDddo3JkZylnN2xgSAoLXo1wtuAPps9n2w';
+const GOOGLE_MAPS_API_KEY = ENV.GOOGLE_MAPS_API_KEY;
 
 export interface PlaceSuggestion {
   description: string;

@@ -16,7 +16,7 @@ export const styles = StyleSheet.create({
   },
   cardSelected: {
     borderColor: theme.colors.purple,
-    backgroundColor: '#FAF5FF',
+    backgroundColor: theme.colors.purpleSurfaceLight,
   },
   cardHeaderRow: {
     flexDirection: 'row',
@@ -26,9 +26,9 @@ export const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 14,
-    backgroundColor: '#FFFBEB',
+    backgroundColor: theme.colors.noteYellowBg,
     borderWidth: 1,
-    borderColor: '#FDE68A',
+    borderColor: theme.colors.amberStar,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -37,9 +37,9 @@ export const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 14,
-    backgroundColor: '#F3E8FF',
+    backgroundColor: theme.colors.purpleBg,
     borderWidth: 1,
-    borderColor: '#E9D5FF',
+    borderColor: theme.colors.avatarBorderLight,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -60,7 +60,7 @@ export const styles = StyleSheet.create({
     color: theme.colors.navy,
   },
   fastestBadgePill: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: theme.colors.yellowBg,
     paddingVertical: 2,
     paddingHorizontal: 8,
     borderRadius: 10,
@@ -70,7 +70,7 @@ export const styles = StyleSheet.create({
   fastestBadgePillText: {
     fontFamily: theme.fonts.bold,
     fontSize: 11,
-    color: '#92400E',
+    color: theme.colors.toastWarningText,
   },
   cardSubtitle: {
     fontFamily: theme.fonts.medium,
@@ -79,7 +79,7 @@ export const styles = StyleSheet.create({
     lineHeight: 16,
   },
   readyStatusPill: {
-    backgroundColor: '#E6F4EA',
+    backgroundColor: theme.colors.greenBg,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -89,7 +89,7 @@ export const styles = StyleSheet.create({
   readyStatusPillText: {
     fontFamily: theme.fonts.medium,
     fontSize: 11,
-    color: '#15803D',
+    color: theme.colors.moodHappyText,
   },
   radioCircle: {
     width: 22,
@@ -159,7 +159,7 @@ export const styles = StyleSheet.create({
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
+    borderTopColor: theme.colors.borderLight,
   },
   policySubTitle: {
     fontFamily: theme.fonts.semibold,
@@ -200,7 +200,7 @@ export const styles = StyleSheet.create({
   policyBadgeText: {
     fontFamily: theme.fonts.semibold,
     fontSize: 10.5,
-    color: '#7C3AED',
+    color: theme.colors.violetAccent,
   },
   bottomStickyBar: {
     backgroundColor: theme.colors.white,
@@ -210,7 +210,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 14,
     borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    borderTopColor: theme.colors.borderGray,
     shadowColor: theme.colors.pureBlack,
     shadowOffset: { width: 0, height: -2 },
     shadowOpacity: 0.05,
@@ -234,11 +234,11 @@ export const styles = StyleSheet.create({
     color: theme.colors.gray,
   },
   bookSessionBtn: {
-    backgroundColor: '#7C3AED',
+    backgroundColor: theme.colors.violetAccent,
     paddingVertical: 12,
     paddingHorizontal: 32,
     borderRadius: 30,
-    shadowColor: '#7C3AED',
+    shadowColor: theme.colors.violetAccent,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 6,
@@ -249,14 +249,24 @@ export const styles = StyleSheet.create({
     fontSize: 14,
     color: theme.colors.white,
   },
+  btnDisabled: {
+    opacity: 0.7,
+  },
+  loadingBtnRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  loadingBtnSpinner: {
+    marginRight: 8,
+  },
   fullWidthContinueBtn: {
     flex: 1,
-    backgroundColor: '#7C3AED',
+    backgroundColor: theme.colors.violetAccent,
     paddingVertical: 14,
     borderRadius: 30,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#7C3AED',
+    shadowColor: theme.colors.violetAccent,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 6,

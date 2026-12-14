@@ -8,16 +8,22 @@ export interface HeaderLogoProps {
   style?: StyleProp<ViewStyle>;
   imageStyle?: any;
   onBack?: () => void;
+  showBack?: boolean;
+  showBackIcon?: boolean;
 }
 
 export const HeaderLogo: React.FC<HeaderLogoProps> = ({
   style,
   imageStyle,
   onBack,
+  showBack = true,
+  showBackIcon = true,
 }) => {
+  const isBackVisible = Boolean(onBack) && showBack !== false && showBackIcon !== false;
+
   return (
     <View style={[styles.container, style]}>
-      {onBack && (
+      {isBackVisible && (
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => onBack && onBack()}

@@ -26,6 +26,24 @@ export const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: theme.colors.softPurpleBg,
   },
+  avatarImage: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+  },
+  avatarPlaceholder: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: theme.colors.borderGray,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarText: {
+    fontFamily: theme.fonts.bold,
+    fontSize: 20,
+    color: theme.colors.gray,
+  },
   badgeOverlay: {
     position: 'absolute',
     bottom: 0,
@@ -50,7 +68,7 @@ export const styles = StyleSheet.create({
   videoPreviewCard: {
     width: '100%',
     height: 300,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.colors.dark,
     borderRadius: 24,
     marginBottom: 16,
     shadowColor: theme.colors.pureBlack,
@@ -62,9 +80,9 @@ export const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   videoPreviewOff: {
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.colors.dark,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: theme.colors.darkSlate,
   },
   cameraOffOverlay: {
     position: 'absolute',
@@ -72,7 +90,7 @@ export const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: '#0F172A',
+    backgroundColor: theme.colors.dark,
     justifyContent: 'center',
     alignItems: 'center',
     gap: 10,
@@ -83,7 +101,7 @@ export const styles = StyleSheet.create({
     top: 20,
     left: 20,
     zIndex: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    backgroundColor: theme.colors.whiteAlpha85,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 12,
@@ -124,7 +142,7 @@ export const styles = StyleSheet.create({
   cameraOffText: {
     fontFamily: theme.fonts.medium,
     fontSize: 13,
-    color: '#94A3B8',
+    color: theme.colors.slateGray,
   },
   bottomControlBtn: {
     position: 'absolute',
@@ -227,7 +245,7 @@ export const styles = StyleSheet.create({
     lineHeight: 16,
   },
   minorNoticeBanner: {
-    backgroundColor: '#DC2626',
+    backgroundColor: theme.colors.dangerRed,
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 10,
@@ -270,19 +288,19 @@ export const styles = StyleSheet.create({
   },
   greenJoinBtn: {
     flex: 1,
-    backgroundColor: '#95DB00',
+    backgroundColor: theme.colors.green,
     borderRadius: 24,
     height: 48,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1.5,
-    borderColor: '#0F172A',
+    borderColor: theme.colors.dark,
     borderBottomWidth: 3.5,
-    borderBottomColor: '#0F172A',
+    borderBottomColor: theme.colors.dark,
   },
   greenJoinBtnText: {
     fontFamily: theme.fonts.bold,
     fontSize: 14,
-    color: '#000000',
+    color: theme.colors.pureBlack,
   },
 });

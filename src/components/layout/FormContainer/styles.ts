@@ -9,8 +9,9 @@ export const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
+    paddingBottom: 24,
   },
   innerView: {
-    flex: 1,
+    flexGrow: 1,
   },
 });

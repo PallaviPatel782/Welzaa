@@ -8,6 +8,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
+  Keyboard,
 } from 'react-native';
 import { AppText } from '../common';
 import { theme } from '../../config/theme';
@@ -26,6 +27,24 @@ export const OtherReasonModal: React.FC<OtherReasonModalProps> = ({
   initialReason = '',
 }) => {
   const [reason, setReason] = useState(initialReason);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (visible) {
@@ -54,9 +73,11 @@ export const OtherReasonModal: React.FC<OtherReasonModalProps> = ({
           <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
             <KeyboardAvoidingView
               behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-              style={styles.modalContent}
+              style={[
+                styles.modalContent,
+                keyboardHeight > 0 && { marginBottom: keyboardHeight },
+              ]}
             >
-              {/* Modal Header */}
               <View style={styles.modalHeader}>
                 <AppText style={styles.modalTitle}>Others</AppText>
                 <TouchableOpacity
@@ -69,11 +90,10 @@ export const OtherReasonModal: React.FC<OtherReasonModalProps> = ({
                 </TouchableOpacity>
               </View>
 
-              {/* Text Input */}
               <TextInput
                 style={styles.modalInput}
                 placeholder="eg. Had to postpone due to a Family commitment."
-                placeholderTextColor="#98A2B3"
+                placeholderTextColor={theme.colors.placeholderCoolGray}
                 multiline
                 value={reason}
                 onChangeText={setReason}
@@ -81,7 +101,6 @@ export const OtherReasonModal: React.FC<OtherReasonModalProps> = ({
                 autoFocus
               />
 
-              {/* Action Buttons */}
               <View style={styles.modalButtonRow}>
                 <TouchableOpacity
                   style={styles.clearBtn}
@@ -110,7 +129,7 @@ export const OtherReasonModal: React.FC<OtherReasonModalProps> = ({
 const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: theme.colors.overlayMedium,
     justifyContent: 'flex-end',
   },
   modalContent: {
@@ -135,11 +154,11 @@ const styles = StyleSheet.create({
   },
   closeIconText: {
     fontSize: 18,
-    color: '#667085',
+    color: theme.colors.neutralSlate,
     fontWeight: 'bold',
   },
   modalInput: {
-    backgroundColor: '#F2F4F7',
+    backgroundColor: theme.colors.surfaceNeutralLight,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -157,7 +176,7 @@ const styles = StyleSheet.create({
   },
   clearBtn: {
     flex: 1,
-    backgroundColor: '#E4E7EC',
+    backgroundColor: theme.colors.dividerNeutral,
     borderRadius: 24,
     height: 48,
     justifyContent: 'center',

@@ -6,12 +6,14 @@ import PlusIconSvg from '../../assets/icons/plusIcon.svg';
 
 interface TagSelectorProps {
   tags: string[];
+  suggestedTags?: string[];
   onAddTag: (tag: string) => void;
   onRemoveTag: (tag: string) => void;
 }
 
 export const TagSelector: React.FC<TagSelectorProps> = ({
   tags,
+  suggestedTags,
   onAddTag,
   onRemoveTag,
 }) => {
@@ -44,6 +46,8 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
             onChangeText={setNewTag}
             placeholder="| Enter Tag"
             placeholderTextColor={theme.colors.gray}
+            onSubmitEditing={handleAdd}
+            returnKeyType="done"
           />
           <TouchableOpacity style={styles.addBtn} activeOpacity={0.8} onPress={handleAdd}>
             <PlusIconSvg width={12} height={12} color={theme.colors.dark} />
@@ -51,6 +55,41 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
           </TouchableOpacity>
         </View>
       </View>
+
+      {suggestedTags && suggestedTags.length > 0 && (
+        <View style={styles.suggestionsContainer}>
+          <AppText style={styles.suggestedLabel}>Suggested Tags:</AppText>
+          <View style={styles.suggestedRow}>
+            {suggestedTags.map((st) => {
+              const isSelected = tags.includes(st);
+              return (
+                <TouchableOpacity
+                  key={st}
+                  style={[styles.suggestedChip, isSelected && styles.suggestedChipSelected]}
+                  onPress={() => {
+                    if (isSelected) {
+                      onRemoveTag(st);
+                    } else {
+                      onAddTag(st);
+                    }
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <AppText
+                    style={[
+                      styles.suggestedChipText,
+                      isSelected && styles.suggestedChipTextSelected,
+                    ]}
+                  >
+                    {isSelected ? '✓ ' : '+ '}
+                    {st}
+                  </AppText>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+      )}
     </View>
   );
 };
@@ -121,5 +160,40 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.bold,
     fontSize: 11,
     color: theme.colors.dark,
+  },
+  suggestionsContainer: {
+    marginTop: 10,
+  },
+  suggestedLabel: {
+    fontFamily: theme.fonts.medium,
+    fontSize: 11.5,
+    color: theme.colors.gray,
+    marginBottom: 6,
+  },
+  suggestedRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  suggestedChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    backgroundColor: theme.colors.bgLight,
+    borderWidth: 1,
+    borderColor: theme.colors.borderLight,
+  },
+  suggestedChipSelected: {
+    backgroundColor: theme.colors.purpleBg,
+    borderColor: theme.colors.purple,
+  },
+  suggestedChipText: {
+    fontFamily: theme.fonts.medium,
+    fontSize: 11,
+    color: theme.colors.dark,
+  },
+  suggestedChipTextSelected: {
+    color: theme.colors.purple,
+    fontFamily: theme.fonts.bold,
   },
 });

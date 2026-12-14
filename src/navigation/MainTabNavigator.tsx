@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Keyboard, Platform } from 'react-native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MainTabParamList } from './types';
+import { NetworkStatusBanner } from '../components/common';
+import useAuthStore from '../store/useAuthStore';
+import { isOrganizationUser } from '../utils/orgHelper';
 import {
   HomeScreen,
   ExpertScreen,
@@ -29,7 +32,7 @@ export interface NavTabItem {
 const NAV_TABS: NavTabItem[] = [
   { id: 'home', label: 'Home' },
   { id: 'expert', label: 'Expert' },
-  { id: 'ai', label: 'AI' },
+  { id: 'ai', label: 'Ask Aira' },
   { id: 'session', label: 'Session' },
   { id: 'profile', label: 'Profile' },
 ];
@@ -56,8 +59,8 @@ const RenderTabIcon = ({ id, isActive }: { id: NavTabId; isActive: boolean }) =>
       <SessionSvg
         width={25}
         height={25}
-        color={isActive ? theme.colors.white : color}
-        fill={isActive ? activeColor : 'none'}
+        color={color}
+        stroke={color}
       />
     );
   }
@@ -70,6 +73,7 @@ const RenderTabIcon = ({ id, isActive }: { id: NavTabId; isActive: boolean }) =>
 };
 
 const CustomTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
+  const insets = useSafeAreaInsets();
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
   const currentRouteName = state.routes[state.index].name.toLowerCase() as NavTabId;
 
@@ -93,23 +97,34 @@ const CustomTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
   }
 
   const handleTabPress = (tabId: NavTabId) => {
+    if (tabId === 'expert') {
+      const currentUser = useAuthStore.getState().user;
+      const isOrgUser = isOrganizationUser(currentUser);
+      navigation.navigate('Expert', {
+        viewMode: isOrgUser ? 'welzaa' : 'marketplace',
+        initialCategory: undefined,
+      });
+      return;
+    }
+
     const routeName =
       tabId === 'home'
         ? 'Home'
-        : tabId === 'expert'
-          ? 'Expert'
-          : tabId === 'ai'
-            ? 'AI'
-            : tabId === 'session'
-              ? 'Session'
-              : 'Profile';
+        : tabId === 'ai'
+          ? 'AI'
+          : tabId === 'session'
+            ? 'Session'
+            : 'Profile';
 
     navigation.navigate(routeName as any);
   };
 
+  const bottomPadding = Math.max(insets.bottom, 8);
+
   return (
-    <SafeAreaView edges={['bottom']} style={styles.bottomNavSafeArea}>
-      <View style={styles.container}>
+    <View style={styles.tabBarWrapper}>
+      <NetworkStatusBanner placement="bottom" />
+      <View style={[styles.container, { paddingBottom: bottomPadding }]}>
         {NAV_TABS.map((tab) => {
           const isActive = currentRouteName === tab.id;
           const activeColor = theme.colors.purple;
@@ -134,6 +149,7 @@ const CustomTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
                   { color: isActive ? activeColor : inactiveColor },
                   isActive && styles.activeTabLabel,
                 ]}
+                numberOfLines={1}
               >
                 {tab.label}
               </Text>
@@ -141,11 +157,15 @@ const CustomTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
           );
         })}
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
+
+const renderCustomTabBar = (props: BottomTabBarProps) => (
+  <CustomTabBar {...props} />
+);
 
 export const MainTabNavigator: React.FC = () => {
   return (
@@ -155,7 +175,7 @@ export const MainTabNavigator: React.FC = () => {
         headerShown: false,
         tabBarHideOnKeyboard: true,
       }}
-      tabBar={(props) => <CustomTabBar {...props} />}
+      tabBar={renderCustomTabBar}
     >
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Expert" component={ExpertScreen} />
@@ -167,8 +187,8 @@ export const MainTabNavigator: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  bottomNavSafeArea: {
-    backgroundColor: theme.colors.white,
+  tabBarWrapper: {
+    position: 'relative',
   },
   container: {
     flexDirection: 'row',
@@ -176,7 +196,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     backgroundColor: theme.colors.white,
     paddingTop: 0,
-    paddingBottom: 6,
     paddingHorizontal: 6,
     borderTopWidth: 1,
     borderTopColor: theme.colors.borderLight,
@@ -212,7 +231,8 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontFamily: theme.fonts.medium,
-    fontSize: 12,
+    fontSize: 11,
+    textAlign: 'center',
   },
   activeTabLabel: {
     fontFamily: theme.fonts.bold,

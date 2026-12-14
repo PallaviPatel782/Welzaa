@@ -94,6 +94,15 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 14,
     backgroundColor: theme.colors.white,
   },
+  inputWrapperError: {
+    borderColor: theme.colors.badgePink,
+  },
+  errorText: {
+    fontFamily: theme.fonts.regular,
+    fontSize: 12,
+    color: theme.colors.badgePink,
+    marginTop: 4,
+  },
   divider: {
     color: theme.colors.borderGray,
     fontSize: 16,

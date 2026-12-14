@@ -131,7 +131,6 @@ export const FutureDatePickerModal: React.FC<FutureDatePickerModalProps> = ({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
         <View style={styles.modalContent}>
-          {/* Header */}
           <View style={styles.calendarHeader}>
             <View style={styles.monthYearBox}>
               <CalendarIconSvg width={18} height={18} color={theme.colors.purple} />
@@ -154,7 +153,6 @@ export const FutureDatePickerModal: React.FC<FutureDatePickerModalProps> = ({
             </View>
           </View>
 
-          {/* Weekdays Row */}
           <View style={styles.weekDaysRow}>
             {WEEKDAYS.map((w) => (
               <Text key={w} style={styles.weekDayText}>
@@ -163,7 +161,6 @@ export const FutureDatePickerModal: React.FC<FutureDatePickerModalProps> = ({
             ))}
           </View>
 
-          {/* Days Grid */}
           <View style={styles.daysGrid}>
             {getDaysGrid().map((item, index) => {
               const year = viewDate.getFullYear();
@@ -197,7 +194,6 @@ export const FutureDatePickerModal: React.FC<FutureDatePickerModalProps> = ({
             })}
           </View>
 
-          {/* Modal Footer */}
           <View style={styles.modalFooter}>
             <TouchableOpacity style={[styles.modalButton, styles.cancelButton]} onPress={onClose}>
               <Text style={styles.cancelButtonText}>Cancel</Text>
@@ -215,7 +211,7 @@ export const FutureDatePickerModal: React.FC<FutureDatePickerModalProps> = ({
 const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: theme.colors.overlayMedium,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,

@@ -4,26 +4,47 @@ import { AppText, AppFastImage } from '../common';
 import { theme } from '../../config/theme';
 import { getMoodGif } from '../../assets/moodtype';
 
-interface SelectedRangeCardProps {
+export interface SelectedRangeCardProps {
   emoji?: string;
   moodName?: string;
   dateRange?: string;
+  subtitle?: string;
   gif?: any;
 }
 
 export const SelectedRangeCard: React.FC<SelectedRangeCardProps> = ({
-  moodName = 'Happy',
-  dateRange = '6th Dec - 15th Dec',
+  moodName,
+  dateRange = 'This Month',
+  subtitle,
   gif,
 }) => {
-  const moodGif = gif || getMoodGif(moodName);
+  const hasMood = Boolean(
+    moodName &&
+    moodName.trim().length > 0 &&
+    moodName.toLowerCase() !== 'none' &&
+    moodName.toLowerCase() !== 'no entries'
+  );
+  const displayMood = hasMood
+    ? moodName!.charAt(0).toUpperCase() + moodName!.slice(1)
+    : 'No Entries';
+  const moodGif = gif || (hasMood ? getMoodGif(moodName) : getMoodGif('neutral'));
+
+  const isBoosted =
+    displayMood.toLowerCase() === 'connected' ||
+    displayMood.toLowerCase() === 'anxious' ||
+    moodName?.toLowerCase() === 'connected' ||
+    moodName?.toLowerCase() === 'anxious';
 
   return (
     <View style={styles.cardContainer}>
-      <AppFastImage source={moodGif} style={styles.gifImage} />
+      <AppFastImage
+        source={moodGif}
+        style={[styles.gifImage, isBoosted && styles.boostedGifImage]}
+      />
       <View style={styles.textCol}>
-        <AppText style={styles.moodName}>{moodName}</AppText>
+        <AppText style={styles.moodName}>{displayMood}</AppText>
         <AppText style={styles.rangeText}>{dateRange}</AppText>
+        {subtitle ? <AppText style={styles.subText}>{subtitle}</AppText> : null}
       </View>
     </View>
   );
@@ -46,6 +67,10 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
   },
+  boostedGifImage: {
+    width: 38,
+    height: 38,
+  },
   textCol: {
     justifyContent: 'center',
   },
@@ -58,6 +83,12 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.regular,
     fontSize: 12,
     color: theme.colors.gray,
+  },
+  subText: {
+    fontFamily: theme.fonts.medium,
+    fontSize: 11,
+    color: theme.colors.purple,
+    marginTop: 2,
   },
 });
 

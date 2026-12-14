@@ -1,15 +1,18 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Modal,
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
-  TouchableWithoutFeedback,
+  Pressable,
+  Platform,
+  Keyboard,
+  ScrollView,
   StyleProp,
   ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../../config/theme';
 
 export interface AppModalProps {
@@ -35,39 +38,80 @@ export const AppModal: React.FC<AppModalProps> = ({
   footer,
   contentStyle,
 }) => {
+  const insets = useSafeAreaInsets();
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  const bottomInset = Math.max(
+    insets.bottom + (Platform.OS === 'android' ? 16 : 8),
+    Platform.OS === 'android' ? 36 : 20
+  );
+
+  const effectiveMarginBottom = keyboardHeight > 0 ? keyboardHeight : 0;
+
   return (
     <Modal
       visible={visible}
       transparent
+      statusBarTranslucent
       animationType="slide"
       onRequestClose={onClose}
     >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.overlay}>
-          <TouchableWithoutFeedback>
-            <View style={[styles.sheetCard, { maxHeight: maxHeight as any }]}>
-              <SafeAreaView edges={['bottom']} style={styles.sheetSafeArea}>
-                {showHandleBar && <View style={styles.handleBar} />}
+      <Pressable style={styles.overlay} onPress={onClose}>
+        <Pressable
+          style={[
+            styles.sheetCard,
+            {
+              maxHeight: maxHeight as any,
+              paddingBottom: bottomInset,
+              marginBottom: effectiveMarginBottom,
+            },
+          ]}
+          onPress={(e) => e.stopPropagation()}
+        >
+          {showHandleBar && <View style={styles.handleBar} />}
 
-                {(title || showCloseButton) && (
-                  <View style={styles.header}>
-                    <Text style={styles.title}>{title}</Text>
-                    {showCloseButton && (
-                      <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-                        <Text style={styles.closeText}>✕</Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                )}
-
-                <View style={[styles.bodyContent, contentStyle]}>{children}</View>
-
-                {footer && <View style={styles.footerContainer}>{footer}</View>}
-              </SafeAreaView>
+          {(title || showCloseButton) && (
+            <View style={styles.header}>
+              <Text style={styles.title}>{title}</Text>
+              {showCloseButton && (
+                <TouchableOpacity style={styles.closeButton} onPress={onClose}>
+                  <Text style={styles.closeText}>✕</Text>
+                </TouchableOpacity>
+              )}
             </View>
-          </TouchableWithoutFeedback>
-        </View>
-      </TouchableWithoutFeedback>
+          )}
+
+          <ScrollView
+            style={styles.scrollView}
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            bounces={false}
+            nestedScrollEnabled
+          >
+            <View style={[styles.bodyContent, contentStyle]}>{children}</View>
+          </ScrollView>
+
+          {footer && <View style={styles.footerContainer}>{footer}</View>}
+        </Pressable>
+      </Pressable>
     </Modal>
   );
 };
@@ -90,10 +134,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.15,
     shadowRadius: 12,
-  },
-  sheetSafeArea: {
-    width: '100%',
-    paddingBottom: 16,
   },
   handleBar: {
     width: 40,
@@ -127,11 +167,18 @@ const styles = StyleSheet.create({
     color: theme.colors.dark,
     fontFamily: theme.fonts.bold,
   },
-  bodyContent: {
+  scrollView: {
     flexShrink: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
+  bodyContent: {
+    flexGrow: 1,
   },
   footerContainer: {
     marginTop: 14,
     paddingTop: 8,
+    paddingBottom: 10,
   },
 });

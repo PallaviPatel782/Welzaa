@@ -1,51 +1,89 @@
 import React, { useMemo } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { ALL_CATEGORIES } from '../../mock/expertMockData';
+import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { CategoryOption, FilterCriteria } from '../../types';
 import { theme } from '../../config/theme';
 import { CategoryTile } from './CategoryTile';
 import { AppText } from '../common';
+import { getCategoryVisual } from '../../assets/icons';
 
 interface CategoryGridProps {
+  categories?: any[];
+  concerns?: any[];
+  isLoading?: boolean;
   onSelectCategory?: (category: CategoryOption) => void;
   filterQuery?: string;
   activeFilters?: FilterCriteria | null;
 }
 
 export const CategoryGrid: React.FC<CategoryGridProps> = ({
+  categories,
+  concerns,
+  isLoading = false,
   onSelectCategory,
   filterQuery,
-  activeFilters,
+  activeFilters: _activeFilters,
 }) => {
+  const baseCategories = useMemo<CategoryOption[]>(() => {
+    const rawList =
+      Array.isArray(categories) && categories.length > 0
+        ? categories
+        : Array.isArray(concerns) && concerns.length > 0
+        ? concerns
+        : [];
+
+    if (rawList.length === 0) {
+      return [];
+    }
+    return rawList.map((item: any, idx: number) => {
+      const id =
+        typeof item === 'string'
+          ? item
+          : String(item.id || item._id || item.name || item.label || idx);
+      const name =
+        typeof item === 'string'
+          ? item
+          : String(item.name || item.label || item.title || 'Counseling');
+      const label =
+        typeof item === 'string'
+          ? item
+          : String(item.label || item.name || name);
+
+      const visual = getCategoryVisual(label || name, idx);
+
+      return {
+        id,
+        name,
+        label,
+        IconComp: visual.IconComp,
+        bgColor: visual.bgColor,
+        subCategories: Array.isArray(item.subCategories) ? item.subCategories : [],
+      };
+    });
+  }, [categories, concerns]);
+
   const filteredCategories = useMemo(() => {
-    let result = ALL_CATEGORIES;
-
-    if (filterQuery && filterQuery.trim()) {
-      const query = filterQuery.toLowerCase().trim();
-      result = result.filter((cat) =>
-        cat.name.toLowerCase().includes(query)
-      );
+    if (!filterQuery || !filterQuery.trim()) {
+      return baseCategories;
     }
-
-    if (activeFilters?.specializations && activeFilters.specializations.length > 0) {
-      const specs = activeFilters.specializations.map((s) => s.toLowerCase());
-      result = result.filter((cat) =>
-        specs.some((s) => s.includes(cat.name.toLowerCase()) || cat.name.toLowerCase().includes(s))
-      );
-    }
-
-    return result;
-  }, [filterQuery, activeFilters]);
+    const query = filterQuery.toLowerCase().trim();
+    return baseCategories.filter((cat) =>
+      cat.name.toLowerCase().includes(query),
+    );
+  }, [baseCategories, filterQuery]);
 
   return (
     <View style={styles.container}>
       <Text style={styles.sectionTitle}>Category</Text>
 
-      {filteredCategories.length > 0 ? (
+      {isLoading ? (
+        <View style={styles.emptyContainer}>
+          <ActivityIndicator size="small" color={theme.colors.purple} />
+        </View>
+      ) : filteredCategories.length > 0 ? (
         <View style={styles.gridContainer}>
-          {filteredCategories.map((cat) => (
+          {filteredCategories.map((cat, idx) => (
             <CategoryTile
-              key={cat.id}
+              key={`cat-grid-${cat.id || idx}`}
               category={cat}
               onPress={onSelectCategory}
             />

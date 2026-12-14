@@ -55,21 +55,21 @@ export const styles = StyleSheet.create({
     color: theme.colors.gray,
   },
   statusBadgeGreen: {
-    backgroundColor: '#95DB00',
+    backgroundColor: theme.colors.green,
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 20,
     borderWidth: 1.5,
-    borderColor: '#0F172A',
+    borderColor: theme.colors.dark,
     borderBottomWidth: 3.5,
-    borderBottomColor: '#0F172A',
+    borderBottomColor: theme.colors.dark,
     alignItems: 'center',
     justifyContent: 'center',
   },
   statusBadgeTextGreen: {
     fontFamily: theme.fonts.bold,
     fontSize: 12,
-    color: '#000000',
+    color: theme.colors.pureBlack,
   },
   divider: {
     height: 1,
@@ -81,11 +81,22 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: 10,
+    gap: 12,
+  },
+  referenceRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  referenceValueContainer: {
+    flex: 1,
+    alignItems: 'flex-end',
+    marginLeft: 12,
   },
   detailRowLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    flexShrink: 0,
   },
   detailRowLabel: {
     fontFamily: theme.fonts.medium,
@@ -93,9 +104,18 @@ export const styles = StyleSheet.create({
     color: theme.colors.gray,
   },
   detailRowValue: {
+    flex: 1,
+    textAlign: 'right',
     fontFamily: theme.fonts.semibold,
     fontSize: 13,
     color: theme.colors.navy,
+  },
+  referenceValue: {
+    fontFamily: theme.fonts.semibold,
+    fontSize: 12,
+    lineHeight: 16,
+    color: theme.colors.navy,
+    textAlign: 'right',
   },
   detailInfoCalloutBox: {
     flexDirection: 'row',
@@ -115,5 +135,44 @@ export const styles = StyleSheet.create({
     fontSize: 12,
     color: theme.colors.darkText,
     lineHeight: 16,
+  },
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  emptyText: {
+    fontFamily: theme.fonts.medium,
+    fontSize: 14,
+    color: theme.colors.gray,
+    textAlign: 'center',
+    marginTop: 12,
+  },
+  amountCredit: {
+    color: theme.colors.greenIcon || theme.colors.greenIcon,
+    fontFamily: theme.fonts.bold,
+  },
+  amountDebit: {
+    color: theme.colors.navy,
+    fontFamily: theme.fonts.bold,
+  },
+  emptyTextMargin: {
+    marginTop: 16,
+  },
+  goBackButton: {
+    marginTop: 20,
+    width: 140,
+  },
+  avatarIconBox: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  creditAvatarBg: {
+    backgroundColor: theme.colors.mintTintBg,
+  },
+  debitAvatarBg: {
+    backgroundColor: theme.colors.warmOrangeTint,
   },
 });

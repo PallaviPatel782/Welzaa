@@ -7,4 +7,8 @@ export const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 32,
   },
+  paginationLoadingContainer: {
+    paddingVertical: 16,
+    alignItems: 'center',
+  },
 });

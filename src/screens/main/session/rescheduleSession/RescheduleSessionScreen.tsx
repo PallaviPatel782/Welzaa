@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   View,
   ScrollView,
   TouchableOpacity,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { ScreenWrapper } from '../../../../components/layout';
@@ -15,109 +17,169 @@ import ShieldCheckIconSvg from '../../../../assets/icons/shieldCheckIcon.svg';
 import SunIconSvg from '../../../../assets/icons/sunIcon.svg';
 import MoonIconSvg from '../../../../assets/icons/moonIcon.svg';
 import EditIconSvg from '../../../../assets/icons/Edit.svg';
-
-import DrNikitaDharmaSvg from '../../../../assets/images/DrNikitaDharma.svg';
 import {
   DoctorSummaryCard,
   RescheduleNotAllowedModal,
   FutureDatePickerModal,
 } from '../../../../components/session';
+import {
+  useExpertSlotsQuery,
+  useRescheduleBookingMutation,
+  useExpertDetailQuery,
+} from '../../../../hooks';
+import { showApiToast, getErrorMessage } from '../../../../utils/error';
 import { styles } from './styles';
+
+const formatDateIso = (d: Date): string => {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
 
 export const RescheduleSessionScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
 
   const isEligible = route.params?.isEligible !== undefined ? route.params.isEligible : true;
+  const session = route.params?.session || {
+    doctorName: 'Expert',
+    specialty: '',
+  };
+
+  const sessionId: string =
+    session.id ||
+    session._id ||
+    session.bookingId ||
+    '';
+
+  const expertId: string =
+    session.expertId ||
+    session.expert?.id ||
+    session.expert?._id ||
+    '';
+
+  const { data: expertDetailRes, refetch: refetchExpertDetail } = useExpertDetailQuery(expertId, Boolean(expertId));
+  const expertDetail = expertDetailRes?.data;
+
+  const initialDuration = useMemo<number>(() => {
+    const raw = session?.durationMinutes ?? session?.duration;
+    if (typeof raw === 'number' && !isNaN(raw)) return raw;
+    if (typeof raw === 'string') {
+      const parsed = parseInt(raw, 10);
+      if (!isNaN(parsed) && parsed > 0) return parsed;
+    }
+    return 45;
+  }, [session?.duration, session?.durationMinutes]);
+
+  const availableDurations = useMemo<number[]>(() => {
+    if (Array.isArray(session?.expert?.durations) && session.expert.durations.length > 0) {
+      return session.expert.durations;
+    }
+    if (Array.isArray(expertDetail?.durations) && expertDetail.durations.length > 0) {
+      return expertDetail.durations;
+    }
+    return [initialDuration];
+  }, [session?.expert?.durations, expertDetail?.durations, initialDuration]);
+
+  const [selectedDuration, setSelectedDuration] = useState<number>(initialDuration);
+
+  useEffect(() => {
+    if (availableDurations.includes(initialDuration)) {
+      setSelectedDuration(initialDuration);
+    } else if (availableDurations.length > 0) {
+      setSelectedDuration(availableDurations[0]);
+    }
+  }, [availableDurations, initialDuration]);
+
   const [showNotAllowedModal, setShowNotAllowedModal] = useState(!isEligible);
   const [isPolicyExpanded, setIsPolicyExpanded] = useState(true);
 
-  // Date selection state
-  const [selectedDate, setSelectedDate] = useState<Date>(() => {
-    return new Date(2026, 8, 17); // 17 Sep 2026
-  });
+  const sevenDays = useMemo(() => {
+    const list: Array<{ date: Date; dateIso: string; dayName: string; dateNum: string }> = [];
+    const today = new Date();
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(today);
+      d.setDate(today.getDate() + i);
+      list.push({
+        date: d,
+        dateIso: formatDateIso(d),
+        dayName: i === 0 ? 'TODAY' : i === 1 ? 'TMRW' : d.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase(),
+        dateNum: String(d.getDate()),
+      });
+    }
+    return list;
+  }, []);
+
+  const [selectedDate, setSelectedDate] = useState<Date>(sevenDays[0].date);
+  const selectedDateIso = useMemo(() => formatDateIso(selectedDate), [selectedDate]);
+
   const [showCalendarModal, setShowCalendarModal] = useState(false);
-  const [selectedTimeSlot, setSelectedTimeSlot] = useState('10:00 AM');
+  const [selectedSlotId, setSelectedSlotId] = useState<string>('');
+  const [selectedTimeSlot, setSelectedTimeSlot] = useState<string>('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [isManualRefreshing, setIsManualRefreshing] = useState(false);
 
-  const session = route.params?.session || {
-    doctorName: 'Dr. Anjali Sharma',
-    specialty: 'Relationship Expert',
-    AvatarComponent: DrNikitaDharmaSvg,
-  };
+  const { data: slotsResponse, isLoading: isSlotsLoading, refetch: refetchSlots } = useExpertSlotsQuery(
+    expertId,
+    selectedDateIso,
+    selectedDuration,
+    Boolean(expertId && selectedDateIso),
+  );
 
-  const handleConfirmReschedule = () => {
+  const slotsData = slotsResponse?.data;
+  const morningSlots = useMemo(() => slotsData?.morning || [], [slotsData?.morning]);
+  const afternoonSlots = useMemo(() => slotsData?.afternoon || [], [slotsData?.afternoon]);
+  const eveningSlots = useMemo(() => slotsData?.evening || [], [slotsData?.evening]);
+  const totalSlotsCount = morningSlots.length + afternoonSlots.length + eveningSlots.length;
+
+  useEffect(() => {
+    if (slotsData?.fastest) {
+      setSelectedSlotId(slotsData.fastest.slotId);
+      setSelectedTimeSlot(slotsData.fastest.startTime);
+    } else if (morningSlots.length > 0) {
+      setSelectedSlotId(morningSlots[0].slotId);
+      setSelectedTimeSlot(morningSlots[0].startTime);
+    }
+  }, [slotsData, morningSlots]);
+
+  const rescheduleMutation = useRescheduleBookingMutation();
+
+  const handleConfirmReschedule = async () => {
     if (!isEligible) {
       setShowNotAllowedModal(true);
       return;
     }
-    navigation.goBack();
+
+    if (!selectedSlotId) {
+      showApiToast('error', 'Please select an available time slot.');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      await rescheduleMutation.mutateAsync({
+        id: sessionId,
+        payload: {
+          date: selectedDateIso,
+          slotId: selectedSlotId,
+        },
+      });
+
+      setIsLoading(false);
+      showApiToast('success', 'Session rescheduled successfully!');
+      navigation.goBack();
+    } catch (err: any) {
+      setIsLoading(false);
+      showApiToast('error', getErrorMessage(err, 'Failed to reschedule session.'));
+    }
   };
 
-  // Format month and year title dynamically
   const monthYearTitle = selectedDate.toLocaleDateString('en-US', {
     month: 'long',
     year: 'numeric',
   });
-
-  const isSameDay = (d1: Date, d2: Date) =>
-    d1.getDate() === d2.getDate() &&
-    d1.getMonth() === d2.getMonth() &&
-    d1.getFullYear() === d2.getFullYear();
-
-  const defaultDates = [
-    {
-      date: new Date(2026, 8, 16),
-      dayName: 'WED',
-      dateNum: '16',
-      badgeText: 'Past',
-      isDisabled: true,
-    },
-    {
-      date: new Date(2026, 8, 17),
-      dayName: 'THU',
-      dateNum: '17',
-      badgeText: 'Tomorrow',
-      isDisabled: false,
-    },
-    {
-      date: new Date(2026, 8, 18),
-      dayName: 'FRI',
-      dateNum: '18',
-      badgeText: '8 slots',
-      isDisabled: false,
-    },
-    {
-      date: new Date(2026, 8, 19),
-      dayName: 'SAT',
-      dateNum: '19',
-      badgeText: '4 slots',
-      isDisabled: false,
-    },
-    {
-      date: new Date(2026, 8, 20),
-      dayName: 'SUN',
-      dateNum: '20',
-      badgeText: 'Off',
-      isDisabled: true,
-    },
-  ];
-
-  const isDefaultSelected = defaultDates.some((d) => isSameDay(d.date, selectedDate));
-
-  let displayedPills = [...defaultDates];
-  if (!isDefaultSelected) {
-    const customDayName = selectedDate
-      .toLocaleDateString('en-US', { weekday: 'short' })
-      .toUpperCase();
-    const customDateNum = String(selectedDate.getDate());
-    displayedPills[1] = {
-      date: selectedDate,
-      dayName: customDayName,
-      dateNum: customDateNum,
-      badgeText: 'Selected',
-      isDisabled: false,
-    };
-  }
 
   return (
     <ScreenWrapper backgroundColor={theme.colors.bgLight} edges={['top', 'left', 'right', 'bottom']}>
@@ -131,29 +193,42 @@ export const RescheduleSessionScreen: React.FC = () => {
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={isManualRefreshing}
+              onRefresh={async () => {
+                setIsManualRefreshing(true);
+                try {
+                  await Promise.all([refetchSlots(), refetchExpertDetail()]);
+                } finally {
+                  setIsManualRefreshing(false);
+                }
+              }}
+              colors={[theme.colors.purple]}
+              tintColor={theme.colors.purple}
+            />
+          }
         >
           <AppText style={styles.headingTitle}>
             Choose a new date and time for session
           </AppText>
 
-          {/* Info Notice Box */}
           <View style={styles.noticeBox}>
             <EditIconSvg width={16} height={16} color={theme.colors.dark} style={styles.noticeIcon} />
             <AppText style={styles.noticeText}>
-              Your current session will be cancelled and a new session will be created for the selected date and Time
+              Your session will be rescheduled to the selected date and time slot. Rescheduling is allowed once within 7 days.
             </AppText>
           </View>
 
-          {/* Expert Card */}
           <View style={styles.expertCard}>
             <DoctorSummaryCard
-              doctorName={session.doctorName}
-              specialty={session.specialty}
+              doctorName={session.expert?.name || session.doctorName || 'Expert'}
+              specialty={session.expert?.professionalTitle || session.specialty || ''}
+              profileImage={session.expert?.profileImage || session.profileImage || null}
               AvatarComponent={session.AvatarComponent}
             />
           </View>
 
-          {/* Session Guidelines and Policies Accordion */}
           <View style={styles.accordionCard}>
             <TouchableOpacity
               style={styles.accordionHeader}
@@ -173,12 +248,12 @@ export const RescheduleSessionScreen: React.FC = () => {
               <View style={styles.accordionContent}>
                 <AppText style={styles.policySubtitle}>Rescheduled Policy:</AppText>
                 <AppText style={styles.policyBody}>
-                  • As per company policy, sessions can only be reschedules/cancelled up to 1 hours prior to scheduled timing.
+                  • Sessions can be rescheduled at least 4 hours prior to scheduled timing. Rescheduling is allowed once per booking within 7 days.
                 </AppText>
 
                 <View style={styles.policyBadgesRow}>
                   <View style={styles.policyPill}>
-                    <AppText style={styles.policyPillText}>Free Reschedule (up to 1h)</AppText>
+                    <AppText style={styles.policyPillText}>Free Reschedule (up to 4h)</AppText>
                   </View>
 
                   <View style={styles.securePill}>
@@ -190,18 +265,32 @@ export const RescheduleSessionScreen: React.FC = () => {
             )}
           </View>
 
-          {/* Duration Card */}
           <View style={styles.durationCard}>
-            <AppText style={styles.cardLabel}>Select Time</AppText>
-            <View style={styles.radioRow}>
-              <View style={styles.radioOuter}>
-                <View style={styles.radioInner} />
-              </View>
-              <AppText style={styles.radioText}>45 mins</AppText>
+            <AppText style={styles.cardLabel}>Session Duration</AppText>
+            <View style={styles.radioOptionRow}>
+              {availableDurations.map((mins) => {
+                const isSelected = selectedDuration === mins;
+                return (
+                  <TouchableOpacity
+                    key={mins}
+                    style={styles.radioOption}
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      setSelectedDuration(mins);
+                      setSelectedSlotId('');
+                      setSelectedTimeSlot('');
+                    }}
+                  >
+                    <View style={styles.radioCircle}>
+                      {isSelected && <View style={styles.radioInner} />}
+                    </View>
+                    <AppText style={styles.radioText}>{mins} mins</AppText>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           </View>
 
-          {/* Date Selector Card */}
           <View style={styles.dateCard}>
             <View style={styles.dateHeaderRow}>
               <AppText style={styles.cardLabel}>Select Date</AppText>
@@ -218,18 +307,9 @@ export const RescheduleSessionScreen: React.FC = () => {
             </View>
 
             <View style={styles.datePillsRow}>
-              {displayedPills.map((pill, idx) => {
-                const active = isSameDay(pill.date, selectedDate);
-                if (pill.isDisabled) {
-                  return (
-                    <View key={idx} style={[styles.datePill, styles.disabledDatePill]}>
-                      <AppText style={[styles.dayText, styles.disabledDayText]}>{pill.dayName}</AppText>
-                      <AppText style={[styles.dateNumText, styles.disabledDateNumText]}>{pill.dateNum}</AppText>
-                      <AppText style={[styles.slotBadgeText, styles.disabledSlotBadgeText]}>{pill.badgeText}</AppText>
-                    </View>
-                  );
-                }
-
+              {sevenDays.map((pill, idx) => {
+                const active = pill.dateIso === selectedDateIso;
+                const isLong = pill.dayName.length > 3;
                 return (
                   <TouchableOpacity
                     key={idx}
@@ -237,136 +317,163 @@ export const RescheduleSessionScreen: React.FC = () => {
                     activeOpacity={0.8}
                     onPress={() => setSelectedDate(pill.date)}
                   >
-                    <AppText style={[styles.dayText, active && styles.selectedDayText]}>{pill.dayName}</AppText>
-                    <AppText style={[styles.dateNumText, active && styles.selectedDateNumText]}>{pill.dateNum}</AppText>
-                    <AppText style={[styles.slotBadgeText, active && styles.selectedSlotBadgeText]}>{pill.badgeText}</AppText>
+                    <AppText
+                      style={[
+                        styles.dayText,
+                        isLong && styles.dayTextCompact,
+                        active && styles.selectedDayText,
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {pill.dayName}
+                    </AppText>
+                    <AppText
+                      style={[styles.dateNumText, active && styles.selectedDateNumText]}
+                      numberOfLines={1}
+                    >
+                      {pill.dateNum}
+                    </AppText>
                   </TouchableOpacity>
                 );
               })}
             </View>
           </View>
 
-          {/* Available Time Slot Card */}
           <View style={styles.timeSlotCard}>
             <View style={styles.timeSlotHeaderRow}>
               <AppText style={styles.cardLabel}>Available Time Slot</AppText>
               <View style={styles.openSlotsBadge}>
                 <ClockIconSvg width={12} height={12} color={theme.colors.purple} />
-                <AppText style={styles.openSlotsText}>6 slots open</AppText>
+                <AppText style={styles.openSlotsText}>
+                  {isSlotsLoading ? 'Checking...' : `${totalSlotsCount} slots open`}
+                </AppText>
               </View>
             </View>
 
             <AppText style={styles.timeSubtext}>All times shown in IST (GMT+5:30)</AppText>
 
-            {/* Morning Section */}
-            <View style={styles.periodSection}>
-              <View style={styles.periodHeader}>
-                <SunIconSvg width={14} height={14} color={theme.colors.goldStar} />
-                <AppText style={styles.periodTitle}>Morning</AppText>
-              </View>
-
-              <View style={styles.slotsGrid}>
-                <View style={[styles.timeSlotBtn, styles.disabledTimeSlotBtn]}>
-                  <AppText style={[styles.timeSlotText, styles.disabledTimeSlotText]}>09:00 AM</AppText>
-                </View>
-
-                <TouchableOpacity
-                  style={[styles.timeSlotBtn, selectedTimeSlot === '10:00 AM' && styles.selectedTimeSlotBtn]}
-                  activeOpacity={0.8}
-                  onPress={() => setSelectedTimeSlot('10:00 AM')}
-                >
-                  <View style={styles.fastestBadge}>
-                    <AppText style={styles.fastestBadgeText}>FASTEST</AppText>
+            {isSlotsLoading ? (
+              <ActivityIndicator size="small" color={theme.colors.purple} style={styles.slotsLoader} />
+            ) : totalSlotsCount === 0 ? (
+              <AppText style={styles.emptySlotsText}>
+                No slots available on this date. Please choose another date.
+              </AppText>
+            ) : (
+              <>
+                {morningSlots.length > 0 && (
+                  <View style={styles.periodSection}>
+                    <View style={styles.periodHeader}>
+                      <SunIconSvg width={14} height={14} color={theme.colors.goldStar} />
+                      <AppText style={styles.periodTitle}>Morning</AppText>
+                    </View>
+                    <View style={styles.slotsGrid}>
+                      {morningSlots.map((slot) => {
+                        const isSelected = selectedSlotId === slot.slotId;
+                        return (
+                          <TouchableOpacity
+                            key={slot.slotId}
+                            style={[styles.timeSlotBtn, isSelected && styles.selectedTimeSlotBtn]}
+                            activeOpacity={0.8}
+                            onPress={() => {
+                              setSelectedSlotId(slot.slotId);
+                              setSelectedTimeSlot(slot.startTime);
+                            }}
+                          >
+                            <AppText style={[styles.timeSlotText, isSelected && styles.selectedTimeSlotText]}>
+                              {slot.startTime}
+                            </AppText>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
                   </View>
-                  <AppText style={[styles.timeSlotText, selectedTimeSlot === '10:00 AM' && styles.selectedTimeSlotText]}>
-                    10:00 AM
-                  </AppText>
-                </TouchableOpacity>
+                )}
 
-                <TouchableOpacity
-                  style={[styles.timeSlotBtn, selectedTimeSlot === '11:30 AM' && styles.selectedTimeSlotBtn]}
-                  activeOpacity={0.8}
-                  onPress={() => setSelectedTimeSlot('11:30 AM')}
-                >
-                  <AppText style={[styles.timeSlotText, selectedTimeSlot === '11:30 AM' && styles.selectedTimeSlotText]}>
-                    11:30 AM
-                  </AppText>
-                </TouchableOpacity>
-              </View>
-            </View>
+                {afternoonSlots.length > 0 && (
+                  <View style={styles.periodSection}>
+                    <View style={styles.periodHeader}>
+                      <SunIconSvg width={14} height={14} color={theme.colors.goldStar} />
+                      <AppText style={styles.periodTitle}>Afternoon</AppText>
+                    </View>
+                    <View style={styles.slotsGrid}>
+                      {afternoonSlots.map((slot) => {
+                        const isSelected = selectedSlotId === slot.slotId;
+                        return (
+                          <TouchableOpacity
+                            key={slot.slotId}
+                            style={[styles.timeSlotBtn, isSelected && styles.selectedTimeSlotBtn]}
+                            activeOpacity={0.8}
+                            onPress={() => {
+                              setSelectedSlotId(slot.slotId);
+                              setSelectedTimeSlot(slot.startTime);
+                            }}
+                          >
+                            <AppText style={[styles.timeSlotText, isSelected && styles.selectedTimeSlotText]}>
+                              {slot.startTime}
+                            </AppText>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                )}
 
-            {/* Afternoon Section */}
-            <View style={styles.periodSection}>
-              <View style={styles.periodHeader}>
-                <SunIconSvg width={14} height={14} color={theme.colors.goldStar} />
-                <AppText style={styles.periodTitle}>Afternoon</AppText>
-              </View>
-
-              <View style={styles.slotsGrid}>
-                {['02:00 PM', '03:30 PM', '04:30 PM'].map((slot) => (
-                  <TouchableOpacity
-                    key={slot}
-                    style={[styles.timeSlotBtn, selectedTimeSlot === slot && styles.selectedTimeSlotBtn]}
-                    activeOpacity={0.8}
-                    onPress={() => setSelectedTimeSlot(slot)}
-                  >
-                    <AppText style={[styles.timeSlotText, selectedTimeSlot === slot && styles.selectedTimeSlotText]}>
-                      {slot}
-                    </AppText>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </View>
-
-            {/* Evening Section */}
-            <View style={styles.periodSection}>
-              <View style={styles.periodHeader}>
-                <MoonIconSvg width={14} height={14} color={theme.colors.purple} />
-                <AppText style={styles.periodTitle}>Evening</AppText>
-              </View>
-
-              <View style={styles.slotsGrid}>
-                <TouchableOpacity
-                  style={[styles.timeSlotBtn, selectedTimeSlot === '06:00 PM' && styles.selectedTimeSlotBtn]}
-                  activeOpacity={0.8}
-                  onPress={() => setSelectedTimeSlot('06:00 PM')}
-                >
-                  <AppText style={[styles.timeSlotText, selectedTimeSlot === '06:00 PM' && styles.selectedTimeSlotText]}>
-                    06:00 PM
-                  </AppText>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.timeSlotBtn, selectedTimeSlot === '07:15 PM' && styles.selectedTimeSlotBtn]}
-                  activeOpacity={0.8}
-                  onPress={() => setSelectedTimeSlot('07:15 PM')}
-                >
-                  <AppText style={[styles.timeSlotText, selectedTimeSlot === '07:15 PM' && styles.selectedTimeSlotText]}>
-                    07:15 PM
-                  </AppText>
-                </TouchableOpacity>
-
-                <View style={[styles.timeSlotBtn, styles.disabledTimeSlotBtn]}>
-                  <AppText style={[styles.timeSlotText, styles.disabledTimeSlotText]}>08:30 PM</AppText>
-                </View>
-              </View>
-            </View>
+                {eveningSlots.length > 0 && (
+                  <View style={styles.periodSection}>
+                    <View style={styles.periodHeader}>
+                      <MoonIconSvg width={14} height={14} color={theme.colors.purple} />
+                      <AppText style={styles.periodTitle}>Evening</AppText>
+                    </View>
+                    <View style={styles.slotsGrid}>
+                      {eveningSlots.map((slot) => {
+                        const isSelected = selectedSlotId === slot.slotId;
+                        return (
+                          <TouchableOpacity
+                            key={slot.slotId}
+                            style={[styles.timeSlotBtn, isSelected && styles.selectedTimeSlotBtn]}
+                            activeOpacity={0.8}
+                            onPress={() => {
+                              setSelectedSlotId(slot.slotId);
+                              setSelectedTimeSlot(slot.startTime);
+                            }}
+                          >
+                            <AppText style={[styles.timeSlotText, isSelected && styles.selectedTimeSlotText]}>
+                              {slot.startTime}
+                            </AppText>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                )}
+              </>
+            )}
           </View>
         </ScrollView>
 
-        {/* Bottom Floating Confirm Bar */}
         <View style={styles.bottomBar}>
           <TouchableOpacity
-            style={styles.confirmBtn}
+            style={[styles.confirmBtn, (isLoading || !selectedSlotId) && styles.confirmBtnDisabled]}
             activeOpacity={0.85}
             onPress={handleConfirmReschedule}
+            disabled={isLoading || !selectedSlotId}
           >
-            <CalendarIconSvg width={18} height={18} color={theme.colors.white} stroke={theme.colors.white} />
-            <AppText style={styles.confirmBtnText}>CONFIRM RESCHEDULE</AppText>
+            {isLoading ? (
+              <View style={styles.loadingRow}>
+                <ActivityIndicator color={theme.colors.white} size="small" style={styles.loadingIndicator} />
+                <AppText style={styles.confirmBtnText}>Rescheduling...</AppText>
+              </View>
+            ) : (
+              <>
+                <CalendarIconSvg width={18} height={18} color={theme.colors.white} stroke={theme.colors.white} />
+                <AppText style={styles.confirmBtnText}>
+                  {selectedTimeSlot ? `RESCHEDULE TO ${selectedTimeSlot}` : 'CONFIRM RESCHEDULE'}
+                </AppText>
+              </>
+            )}
           </TouchableOpacity>
         </View>
 
-        {/* Future Date Picker Modal */}
         <FutureDatePickerModal
           visible={showCalendarModal}
           onClose={() => setShowCalendarModal(false)}
@@ -374,14 +481,16 @@ export const RescheduleSessionScreen: React.FC = () => {
           onDateSelect={(date) => setSelectedDate(date)}
         />
 
-        {/* Reschedule Not Allowed Modal */}
         <RescheduleNotAllowedModal
           visible={showNotAllowedModal}
-          onClose={() => setShowNotAllowedModal(false)}
+          onClose={() => {
+            setShowNotAllowedModal(false);
+            navigation.goBack();
+          }}
           session={session}
+          message={session?.rescheduleMessage}
         />
       </View>
     </ScreenWrapper>
   );
 };
-

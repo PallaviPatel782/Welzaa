@@ -22,9 +22,12 @@ export const styles = StyleSheet.create({
     fontSize: 18,
     color: theme.colors.black,
   },
+  scrollContainer: {
+    flex: 1,
+  },
   scrollContent: {
     paddingHorizontal: GRID_PADDING,
-    paddingBottom: 40,
+    paddingBottom: 16,
   },
   welcomeBox: {
     alignItems: 'center',
@@ -93,11 +96,16 @@ export const styles = StyleSheet.create({
     fontFamily: theme.fonts.bold,
     color: theme.colors.purple,
   },
+  footerContainer: {
+    paddingHorizontal: GRID_PADDING,
+    paddingTop: 8,
+    paddingBottom: 16,
+  },
   exploreLaterRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: 18,
+    marginBottom: 12,
   },
   exploreLaterText: {
     fontFamily: theme.fonts.semibold,
@@ -105,6 +113,41 @@ export const styles = StyleSheet.create({
     color: theme.colors.purple,
   },
   continueButton: {
-    marginTop: 4,
+    marginTop: 0,
+  },
+  loadingIndicator: {
+    marginTop: 40,
+  },
+  emptyStateBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 32,
+    paddingHorizontal: 16,
+  },
+  emptyStateText: {
+    fontFamily: theme.fonts.regular,
+    fontSize: 13,
+    color: theme.colors.gray,
+    textAlign: 'center',
+    marginBottom: 14,
+  },
+  retryButton: {
+    backgroundColor: theme.colors.purple,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  retryButtonText: {
+    fontFamily: theme.fonts.semibold,
+    fontSize: 13,
+    color: theme.colors.white,
+  },
+  remoteIconImage: {
+    width: 36,
+    height: 36,
+    resizeMode: 'contain',
+  },
+  chevronIcon: {
+    marginLeft: 4,
   },
 });

@@ -67,4 +67,8 @@ export const styles = StyleSheet.create({
   skipPlaceholder: {
     height: 24,
   },
+  loginBoldText: {
+    fontFamily: theme.fonts.bold,
+    color: theme.colors.purple,
+  },
 });

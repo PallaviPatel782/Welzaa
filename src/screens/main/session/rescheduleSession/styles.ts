@@ -107,7 +107,7 @@ export const styles = StyleSheet.create({
     marginTop: 10,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(245, 158, 11, 0.2)',
+    borderTopColor: theme.colors.amberAlpha20,
   },
   policySubtitle: {
     fontFamily: theme.fonts.bold,
@@ -167,6 +167,25 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
+  radioOptionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 20,
+  },
+  radioOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  radioCircle: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: theme.colors.purple,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   radioOuter: {
     width: 20,
     height: 20,
@@ -190,7 +209,8 @@ export const styles = StyleSheet.create({
   dateCard: {
     backgroundColor: theme.colors.white,
     borderRadius: 16,
-    padding: 16,
+    padding: 12,
+    paddingHorizontal: 10,
     marginBottom: 14,
     borderWidth: 1,
     borderColor: theme.colors.borderLight,
@@ -214,13 +234,13 @@ export const styles = StyleSheet.create({
   datePillsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: 3,
   },
   datePill: {
     flex: 1,
     paddingVertical: 12,
-    paddingHorizontal: 6,
-    borderRadius: 16,
+    paddingHorizontal: 0,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: theme.colors.bgLight,
@@ -238,9 +258,15 @@ export const styles = StyleSheet.create({
   },
   dayText: {
     fontFamily: theme.fonts.bold,
-    fontSize: 10,
+    fontSize: 8.5,
     color: theme.colors.gray,
     marginBottom: 4,
+    textAlign: 'center',
+    includeFontPadding: false,
+  },
+  dayTextCompact: {
+    fontSize: 7.2,
+    letterSpacing: -0.4,
   },
   selectedDayText: {
     color: theme.colors.white,
@@ -250,9 +276,10 @@ export const styles = StyleSheet.create({
   },
   dateNumText: {
     fontFamily: theme.fonts.bold,
-    fontSize: 16,
+    fontSize: 15,
     color: theme.colors.dark,
-    marginBottom: 4,
+    textAlign: 'center',
+    includeFontPadding: false,
   },
   selectedDateNumText: {
     color: theme.colors.white,
@@ -350,6 +377,26 @@ export const styles = StyleSheet.create({
   },
   selectedTimeSlotText: {
     color: theme.colors.white,
+  },
+  slotsLoader: {
+    marginVertical: 20,
+  },
+  emptySlotsText: {
+    color: theme.colors.gray,
+    textAlign: 'center',
+    marginVertical: 16,
+    fontFamily: theme.fonts.medium,
+    fontSize: 12.5,
+  },
+  confirmBtnDisabled: {
+    opacity: 0.7,
+  },
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  loadingIndicator: {
+    marginRight: 8,
   },
   disabledTimeSlotText: {
     color: theme.colors.lightGray,

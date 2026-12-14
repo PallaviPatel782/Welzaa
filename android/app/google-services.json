@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "531517146565",
+    "project_id": "welzaa26",
+    "storage_bucket": "welzaa26.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:531517146565:android:d19baafe27b87896bf77ac",
+        "android_client_info": {
+          "package_name": "com.welzaa"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAS-XNoB_K7FoP7sur486kD2_TzeHMNKEQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

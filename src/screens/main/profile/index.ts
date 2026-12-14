@@ -13,3 +13,4 @@ export * from './aboutUs/AboutUsScreen';
 export * from './privacyPolicy/PrivacyPolicyScreen';
 export * from './termsConditions/TermsConditionsScreen';
 export * from './refundPolicy/RefundPolicyScreen';
+export * from './deleteAccount/DeleteAccountScreen';

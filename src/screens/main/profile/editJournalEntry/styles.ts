@@ -59,4 +59,9 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
   },
+  deleteHeaderButton: {
+    padding: 6,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
 });

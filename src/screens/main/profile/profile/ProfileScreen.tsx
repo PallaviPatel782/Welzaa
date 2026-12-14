@@ -1,20 +1,21 @@
-import React, { useState } from 'react';
-import { View, TouchableOpacity, ScrollView, Image, StyleSheet } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { launchImageLibrary } from 'react-native-image-picker';
-import { ScreenWrapper } from '../../../../components/layout';
+import React, { useState, useCallback } from 'react';
+import { View, Modal, TouchableOpacity, Image, Text, RefreshControl } from 'react-native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { ScreenWrapper, FormContainer } from '../../../../components/layout';
 import { AppText, AppGradientBackground, AppHeader, AppButton } from '../../../../components/common';
 import { theme } from '../../../../config/theme';
 import { styles } from './styles';
-
-import ChevronRightSvg from '../../../../assets/icons/chevronRight.svg';
-import ChevronDownSvg from '../../../../assets/icons/chevronDown.svg';
-import CameraIconSvg from '../../../../assets/icons/cameraIcon.svg';
-import SparkleStarSvg from '../../../../assets/icons/sparkleStar.svg';
-import ShareIconSvg from '../../../../assets/icons/shareIcon.svg';
+import {
+  ProfileMenuItem,
+  ProfileMenuCard,
+  ProfileMenuDivider,
+  ProfileUserHeader,
+  SosIncompleteBanner,
+  ProfileReferBanner,
+  ProfileJournalCard,
+} from '../../../../components/profile';
 import BoxIconSvg from '../../../../assets/icons/boxIcon.svg';
 import HeartIconSvg from '../../../../assets/icons/heartIcon.svg';
-import TicketJournalIconSvg from '../../../../assets/icons/ticketJournalIcon.svg';
 import UserIconSvg from '../../../../assets/icons/userIcon.svg';
 import HeadsetIconSvg from '../../../../assets/icons/headsetIcon.svg';
 import DocumentIconSvg from '../../../../assets/icons/documentIcon.svg';
@@ -23,6 +24,17 @@ import BanknoteIconSvg from '../../../../assets/icons/banknoteIcon.svg';
 import InfoIconSvg from '../../../../assets/icons/infoIcon.svg';
 import ChatBubbleIconSvg from '../../../../assets/icons/chatBubbleIcon.svg';
 import ShieldCheckIconSvg from '../../../../assets/icons/shieldCheckIcon.svg';
+import SparkleStarSvg from '../../../../assets/icons/sparkleStar.svg';
+import { useLogoutMutation } from '../../../../hooks/mutations/useAuthMutations';
+import {
+  useCustomerProfileQuery,
+  useUpdateProfileMutation,
+} from '../../../../hooks';
+import useAuthStore from '../../../../store/useAuthStore';
+import { useAddressStore } from '../../../../store/useAddressStore';
+import { calculateProfileCompletion } from '../../../../utils/profileCompletionHelper';
+import { formatDisplayMobile, resolveImageUrl } from '../../../../utils/formatters';
+import packageInfo from '../../../../../package.json';
 
 interface ProfileScreenProps {
   onBack?: () => void;
@@ -38,66 +50,175 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const navigation = useNavigation<any>();
   const [isLegalExpanded, setIsLegalExpanded] = useState(false);
   const [profileImageUri, setProfileImageUri] = useState<string | null>(null);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
+  const [isManualRefreshing, setIsManualRefreshing] = useState(false);
 
-  const handlePickProfilePhoto = async () => {
+  const storeUser = useAuthStore((state) => state.user);
+  const profileQuery = useCustomerProfileQuery();
+  const { refetch: refetchProfile } = profileQuery;
+
+  useFocusEffect(
+    useCallback(() => {
+      refetchProfile();
+    }, [refetchProfile]),
+  );
+
+  const handleRefresh = useCallback(async () => {
+    setIsManualRefreshing(true);
     try {
-      const result = await launchImageLibrary({
-        mediaType: 'photo',
-        quality: 0.8,
-        maxWidth: 600,
-        maxHeight: 600,
-        selectionLimit: 1,
-      });
-
-      if (result.assets && result.assets.length > 0 && result.assets[0].uri) {
-        setProfileImageUri(result.assets[0].uri);
-      }
-    } catch (error) {
-      console.log('Profile image picker error:', error);
+      await Promise.all([
+        refetchProfile(),
+        useAddressStore.getState().initialize(),
+      ]);
+    } finally {
+      setIsManualRefreshing(false);
     }
-  };
+  }, [refetchProfile]);
+  const rawProfile = profileQuery.data?.data;
+  const rawCustomer = React.useMemo(() => {
+    return (
+      (rawProfile as any)?.customer ||
+      (profileQuery.data as any)?.customer ||
+      rawProfile ||
+      {}
+    );
+  }, [profileQuery.data, rawProfile]);
+  const currentUserId =
+    rawCustomer?.id ||
+    (rawCustomer as any)?._id ||
+    storeUser?.id ||
+    (storeUser as any)?._id ||
+    storeUser?.mobile ||
+    '';
+  const lastProfileUserRef = React.useRef<string>('');
 
-  const handleLogout = () => {
-    if (onLogout) {
-      onLogout();
-    } else {
-      const rootNav = navigation.getParent() || navigation;
-      rootNav.reset({
-        index: 0,
-        routes: [
-          {
-            name: 'Auth',
-            state: {
-              routes: [{ name: 'Login' }],
+  React.useEffect(() => {
+    if (currentUserId && lastProfileUserRef.current !== currentUserId) {
+      lastProfileUserRef.current = currentUserId;
+      setProfileImageUri(null);
+    }
+  }, [currentUserId]);
+
+  React.useEffect(() => {
+    if (rawCustomer && (rawCustomer.id || rawCustomer._id)) {
+      useAuthStore.getState().setUser(rawCustomer);
+    }
+  }, [rawCustomer]);
+
+  const profile = {
+    ...storeUser,
+    ...rawCustomer,
+    name:
+      rawCustomer?.name && rawCustomer.name.trim().toLowerCase() !== 'welzaa user'
+        ? rawCustomer.name
+        : storeUser?.name && storeUser.name.trim().toLowerCase() !== 'welzaa user'
+          ? storeUser.name
+          : rawCustomer?.name || storeUser?.name || 'Welzaa User',
+    profileCompletion: rawCustomer?.profileCompletion || storeUser?.profileCompletion,
+    profileImage: profileImageUri || rawCustomer?.profileImage || storeUser?.profileImage || null,
+  };
+  const updateProfileMutation = useUpdateProfileMutation();
+  const logoutMutation = useLogoutMutation();
+
+  const handleLogout = async () => {
+    if (isLoggingOut || logoutMutation.isPending) return;
+    setIsLoggingOut(true);
+    try {
+      const deviceToken = useAuthStore.getState().deviceToken || '';
+      await logoutMutation.mutateAsync({ deviceToken });
+    } catch {
+      await useAuthStore.getState().logout();
+    } finally {
+      setIsLoggingOut(false);
+      if (onLogout) {
+        onLogout();
+      } else {
+        const rootNav = navigation.getParent()?.getParent() || navigation.getParent() || navigation;
+        rootNav.reset({
+          index: 0,
+          routes: [
+            {
+              name: 'Auth',
+              state: {
+                routes: [{ name: 'Signup' }],
+              },
             },
-          },
-        ],
-      });
+          ],
+        });
+      }
     }
   };
 
   const handleDeleteAccount = () => {
+    if (isLoggingOut || logoutMutation.isPending) return;
     if (onDeleteAccount) {
       onDeleteAccount();
     } else {
-      const rootNav = navigation.getParent() || navigation;
-      rootNav.reset({
-        index: 0,
-        routes: [
-          {
-            name: 'Auth',
-            state: {
-              routes: [{ name: 'Login' }],
-            },
-          },
-        ],
-      });
+      navigation.navigate('DeleteAccount');
     }
   };
 
   const toggleLegalExpanded = () => {
     setIsLegalExpanded((prev) => !prev);
   };
+
+  const avatarUri = resolveImageUrl(profileImageUri || profile?.profileImage || storeUser?.profileImage);
+  const displayName = profile?.name || storeUser?.name || 'Welzaa User';
+  const userObj: any = profile || storeUser;
+  const displayPhone = formatDisplayMobile(userObj?.mobile) || '';
+  const displayId =
+    userObj?.myReferralCode ||
+    userObj?.referralCode ||
+    (userObj?._id || userObj?.id
+      ? `WLZ${String(userObj?._id || userObj?.id).slice(-5).toUpperCase()}`
+      : '');
+
+  const addresses = useAddressStore((state) => state.addresses);
+  const completion = calculateProfileCompletion(profile as any, addresses.length);
+  const nextAction = completion.nextAction;
+  const nextActionTitle: string =
+    nextAction?.title
+      ? String(nextAction.title)
+      : completion.isSosIncomplete
+        ? 'Complete your SOS Details'
+        : 'Complete your Profile';
+  const nextActionScreen: string = nextAction?.screen ? String(nextAction.screen) : '';
+
+  const handleBannerPress = () => {
+    const screenName = nextActionScreen?.toLowerCase().trim();
+    if (screenName === 'sos_details' || screenName === 'sos') {
+      navigation.navigate('Sos');
+    } else if (
+      screenName === 'personal_info' ||
+      screenName === 'personal_information' ||
+      screenName === 'personalinfo'
+    ) {
+      navigation.navigate('PersonalInformation');
+    } else if (
+      screenName === 'location' ||
+      screenName === 'location_access' ||
+      screenName === 'locationaccess'
+    ) {
+      navigation.navigate('LocationAccess');
+    } else if (
+      screenName === 'concerns' ||
+      screenName === 'your_concerns' ||
+      screenName === 'yourconcerns'
+    ) {
+      navigation.navigate('YourConcerns');
+    } else if (
+      screenName === 'manage_address' ||
+      screenName === 'address' ||
+      screenName === 'addresses'
+    ) {
+      navigation.navigate('ManageAddress');
+    } else {
+      navigation.navigate(completion.isSosIncomplete ? 'Sos' : 'PersonalInformation');
+    }
+  };
+
+  const showBanner = completion.status !== 'complete' && Boolean(nextAction);
 
   return (
     <ScreenWrapper
@@ -107,231 +228,124 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     >
       <AppHeader title="Profile" onBackPress={onBack} />
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
+      <FormContainer
         contentContainerStyle={styles.scrollContent}
-      >
-        <View style={styles.userProfileCard}>
-          <TouchableOpacity
-            style={styles.avatarContainer}
-            activeOpacity={0.85}
-            onPress={handlePickProfilePhoto}
-          >
-            <View style={styles.avatarCircle}>
-              {profileImageUri ? (
-                <Image source={{ uri: profileImageUri }} style={styles.avatarImage} />
-              ) : (
-                <SparkleStarSvg width={30} height={30} />
-              )}
-            </View>
-            <TouchableOpacity
-              style={styles.cameraBadge}
-              activeOpacity={0.8}
-              onPress={handlePickProfilePhoto}
-            >
-              <CameraIconSvg width={12} height={12} color={theme.colors.white} />
-            </TouchableOpacity>
-          </TouchableOpacity>
-
-          <View style={styles.userInfo}>
-            <AppText style={styles.userName}>Niti Taylor</AppText>
-            <AppText style={styles.userPhone}>+91 -1234567890</AppText>
-            <AppText style={styles.userWelzaaId}>Welzaa123</AppText>
-          </View>
-        </View>
-
-        <TouchableOpacity
-          style={styles.referCard}
-          activeOpacity={0.9}
-          onPress={() => navigation.navigate('ReferAFriend')}
-        >
-          <Image
-            source={require('../../../../assets/images/ReferBanner.png')}
-            style={StyleSheet.absoluteFill}
-            resizeMode="cover"
+        refreshControl={
+          <RefreshControl
+            refreshing={isManualRefreshing}
+            onRefresh={handleRefresh}
+            colors={[theme.colors.purple]}
+            tintColor={theme.colors.purple}
           />
-          <View style={styles.referTextContainer}>
-            <AppText style={styles.referTitle}>Refer A Friend</AppText>
-            <AppText style={styles.referSubtitle}>
-              Each referral increases your wallet{'\n'}Count ➔
-            </AppText>
-          </View>
-          <ShareIconSvg width={44} height={44} />
-        </TouchableOpacity>
+        }
+      >
+        <ProfileUserHeader
+          displayName={displayName}
+          displayPhone={displayPhone}
+          displayId={displayId}
+          avatarUri={avatarUri}
+          progress={completion.progress}
+          isSosIncomplete={completion.isSosIncomplete}
+          isUpdatingProfile={updateProfileMutation.isPending}
+          onPressAvatar={() => setIsImageViewerOpen(true)}
+        />
 
-        <View style={styles.cardContainer}>
-          <TouchableOpacity
-            style={styles.menuItem}
-            activeOpacity={0.7}
+        {showBanner && (
+          <SosIncompleteBanner
+            onPress={handleBannerPress}
+            percentage={completion.percentage}
+            step={completion.completedCount}
+            totalSteps={completion.totalFields}
+            title={nextActionTitle}
+          />
+        )}
+
+        <ProfileReferBanner onPress={() => navigation.navigate('ReferAFriend')} />
+
+        <ProfileMenuCard>
+          <ProfileMenuItem
+            icon={<BoxIconSvg width={18} height={18} />}
+            title="Personal Information"
             onPress={() => navigation.navigate('PersonalInformation')}
-          >
-            <View style={styles.menuItemLeft}>
-              <BoxIconSvg width={20} height={20} />
-              <AppText style={styles.menuItemText}>Personal Information</AppText>
-            </View>
-            <ChevronRightSvg width={18} height={18} color={theme.colors.navy} />
-          </TouchableOpacity>
-
-          <View style={styles.divider} />
-
-          <TouchableOpacity
-            style={styles.menuItem}
-            activeOpacity={0.7}
+          />
+          <ProfileMenuDivider />
+          <ProfileMenuItem
+            icon={<HeartIconSvg width={18} height={18} color={theme.colors.darkText} />}
+            title="Mood History"
             onPress={() => navigation.navigate('MoodHistory')}
-          >
-            <View style={styles.menuItemLeft}>
-              <HeartIconSvg width={20} height={20} color={theme.colors.darkText} />
-              <AppText style={styles.menuItemText}>Mood History</AppText>
-            </View>
-            <ChevronRightSvg width={18} height={18} color={theme.colors.navy} />
-          </TouchableOpacity>
-        </View>
+          />
+        </ProfileMenuCard>
 
-        <View style={styles.journalCard}>
-          <View style={styles.journalHeaderRow}>
-            <TicketJournalIconSvg width={20} height={20} />
-            <AppText style={styles.menuItemText}>My Journal</AppText>
-          </View>
+        <ProfileJournalCard
+          onPressEntries={() => navigation.navigate('JournalEntries')}
+        />
 
-          <TouchableOpacity
-            style={styles.journalPillButton}
-            activeOpacity={0.8}
-            onPress={() => navigation.navigate('JournalEntries')}
-          >
-            <View style={styles.journalPillContent}>
-              <TicketJournalIconSvg width={15} height={15} />
-              <AppText style={styles.journalPillText}>Journal Entries</AppText>
-            </View>
-            <ChevronRightSvg width={14} height={14} color={theme.colors.navy} />
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.cardContainer}>
-          <TouchableOpacity
-            style={styles.menuItem}
-            activeOpacity={0.7}
-            onPress={() => navigation.navigate('Sos')}
-          >
-            <View style={styles.menuItemLeft}>
-              <UserIconSvg width={20} height={20} color={theme.colors.darkText} />
-              <AppText style={styles.menuItemText}>SOS</AppText>
-            </View>
-            <ChevronRightSvg width={18} height={18} color={theme.colors.navy} />
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.cardContainer}>
-          <TouchableOpacity
-            style={styles.menuItem}
-            activeOpacity={0.7}
+        <ProfileMenuCard>
+          <ProfileMenuItem
+            icon={<HeadsetIconSvg width={18} height={18} />}
+            title="Send Feedback"
             onPress={() => navigation.navigate('SendFeedback')}
-          >
-            <View style={styles.menuItemLeft}>
-              <HeadsetIconSvg width={20} height={20} />
-              <AppText style={styles.menuItemText}>Send Feedback</AppText>
-            </View>
-            <ChevronRightSvg width={18} height={18} color={theme.colors.navy} />
-          </TouchableOpacity>
-
-          <View style={styles.divider} />
-
-          <TouchableOpacity
-            style={styles.menuItem}
-            activeOpacity={0.7}
+          />
+          <ProfileMenuDivider />
+          <ProfileMenuItem
+            icon={<DocumentIconSvg width={18} height={18} />}
+            title="Legal & Policies"
+            isExpanded={isLegalExpanded}
             onPress={toggleLegalExpanded}
-          >
-            <View style={styles.menuItemLeft}>
-              <DocumentIconSvg width={20} height={20} />
-              <AppText style={styles.menuItemText}>Legal & Policies</AppText>
-            </View>
-            {isLegalExpanded ? (
-              <ChevronDownSvg width={18} height={18} color={theme.colors.navy} />
-            ) : (
-              <ChevronRightSvg width={18} height={18} color={theme.colors.navy} />
-            )}
-          </TouchableOpacity>
+          />
 
           {isLegalExpanded && (
             <View>
-              <View style={styles.divider} />
-
-              <TouchableOpacity
-                style={styles.menuItem}
-                activeOpacity={0.7}
+              <ProfileMenuDivider />
+              <ProfileMenuItem
+                icon={<QuestionCircleIconSvg width={18} height={18} />}
+                title="FAQ'S"
                 onPress={() => navigation.navigate('Faq')}
-              >
-                <View style={styles.menuItemLeft}>
-                  <QuestionCircleIconSvg width={20} height={20} />
-                  <AppText style={styles.menuItemText}>FAQ'S</AppText>
-                </View>
-                <ChevronRightSvg width={18} height={18} color={theme.colors.navy} />
-              </TouchableOpacity>
-
-              <View style={styles.divider} />
-
-              <TouchableOpacity
-                style={styles.menuItem}
-                activeOpacity={0.7}
+              />
+              <ProfileMenuDivider />
+              <ProfileMenuItem
+                icon={<BanknoteIconSvg width={18} height={18} />}
+                title="Refund Policy"
                 onPress={() => navigation.navigate('RefundPolicy')}
-              >
-                <View style={styles.menuItemLeft}>
-                  <BanknoteIconSvg width={20} height={20} />
-                  <AppText style={styles.menuItemText}>Refund Policy</AppText>
-                </View>
-                <ChevronRightSvg width={18} height={18} color={theme.colors.navy} />
-              </TouchableOpacity>
-
-              <View style={styles.divider} />
-
-              <TouchableOpacity
-                style={styles.menuItem}
-                activeOpacity={0.7}
+              />
+              <ProfileMenuDivider />
+              <ProfileMenuItem
+                icon={<InfoIconSvg width={18} height={18} color={theme.colors.darkText} />}
+                title="About us"
                 onPress={() => navigation.navigate('AboutUs')}
-              >
-                <View style={styles.menuItemLeft}>
-                  <InfoIconSvg width={20} height={20} color={theme.colors.darkText} />
-                  <AppText style={styles.menuItemText}>About us</AppText>
-                </View>
-                <ChevronRightSvg width={18} height={18} color={theme.colors.navy} />
-              </TouchableOpacity>
-
-              <View style={styles.divider} />
-
-              <TouchableOpacity
-                style={styles.menuItem}
-                activeOpacity={0.7}
+              />
+              <ProfileMenuDivider />
+              <ProfileMenuItem
+                icon={<ChatBubbleIconSvg width={18} height={18} color={theme.colors.darkText} />}
+                title="Terms & Condition"
                 onPress={() => navigation.navigate('TermsConditions')}
-              >
-                <View style={styles.menuItemLeft}>
-                  <ChatBubbleIconSvg width={20} height={20} color={theme.colors.darkText} />
-                  <AppText style={styles.menuItemText}>Terms & Condition</AppText>
-                </View>
-                <ChevronRightSvg width={18} height={18} color={theme.colors.navy} />
-              </TouchableOpacity>
-
-              <View style={styles.divider} />
-
-              <TouchableOpacity
-                style={styles.menuItem}
-                activeOpacity={0.7}
+              />
+              <ProfileMenuDivider />
+              <ProfileMenuItem
+                icon={<ShieldCheckIconSvg width={18} height={18} color={theme.colors.darkText} />}
+                title="Privacy Policy"
                 onPress={() => navigation.navigate('PrivacyPolicy')}
-              >
-                <View style={styles.menuItemLeft}>
-                  <ShieldCheckIconSvg width={20} height={20} color={theme.colors.darkText} />
-                  <AppText style={styles.menuItemText}>Privacy Policy</AppText>
-                </View>
-                <ChevronRightSvg width={18} height={18} color={theme.colors.navy} />
-              </TouchableOpacity>
+              />
             </View>
           )}
-        </View>
+        </ProfileMenuCard>
+
+        <ProfileMenuCard>
+          <ProfileMenuItem
+            icon={<UserIconSvg width={18} height={18} color={theme.colors.darkText} />}
+            title="SOS"
+            onPress={() => navigation.navigate('Sos')}
+          />
+        </ProfileMenuCard>
 
         <AppButton
           title="LOG OUT"
           onPress={handleLogout}
+          isLoading={isLoggingOut || logoutMutation.isPending}
+          loadingText="Logging out..."
           variant="primary"
           size="large"
-          style={{ marginBottom: 10, marginTop: 4, borderRadius: 14 }}
+          style={styles.logoutButton}
         />
 
         <AppButton
@@ -339,12 +353,57 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           onPress={handleDeleteAccount}
           variant="outline"
           size="large"
-          style={{ borderColor: theme.colors.badgePink, marginBottom: 12, borderRadius: 14 }}
-          textStyle={{ color: theme.colors.badgePink }}
+          style={styles.deleteAccountButton}
+          textStyle={styles.deleteAccountText}
         />
 
-        <AppText style={styles.versionText}>APP VERSION4.2607.20</AppText>
-      </ScrollView>
+        <AppText style={styles.versionText}>
+          APP VERSION {packageInfo.version}
+        </AppText>
+      </FormContainer>
+
+      <Modal
+        visible={isImageViewerOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsImageViewerOpen(false)}
+      >
+        <View style={styles.imageViewerOverlay}>
+          <TouchableOpacity
+            style={styles.imageViewerBackdrop}
+            activeOpacity={1}
+            onPress={() => setIsImageViewerOpen(false)}
+          />
+          <View style={styles.imageViewerContent}>
+            <TouchableOpacity
+              style={styles.imageViewerCloseBtn}
+              activeOpacity={0.8}
+              onPress={() => setIsImageViewerOpen(false)}
+            >
+              <Text style={styles.imageViewerCloseText}>✕</Text>
+            </TouchableOpacity>
+
+            <View style={styles.imageViewerBox}>
+              {avatarUri ? (
+                <Image
+                  source={{ uri: avatarUri }}
+                  style={styles.imageViewerFullImage}
+                  resizeMode="cover"
+                />
+              ) : (
+                <View style={styles.imageViewerPlaceholder}>
+                  <SparkleStarSvg width={80} height={80} />
+                  <Text style={styles.imageViewerPlaceholderText}>
+                    No profile photo uploaded
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            <Text style={styles.imageViewerNameText}>{displayName}</Text>
+          </View>
+        </View>
+      </Modal>
     </ScreenWrapper>
   );
 };

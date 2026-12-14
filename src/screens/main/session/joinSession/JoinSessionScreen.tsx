@@ -3,14 +3,19 @@ import {
   View,
   ScrollView,
   TouchableOpacity,
-  Alert,
   StyleSheet,
+  ActivityIndicator,
+  Platform,
+  PermissionsAndroid,
 } from 'react-native';
 import { useNavigation, useRoute, useIsFocused } from '@react-navigation/native';
 import { Camera, useCameraDevice, useCameraPermission } from 'react-native-vision-camera';
 import { ScreenWrapper } from '../../../../components/layout';
-import { AppHeader, AppText, AppGradientBackground } from '../../../../components/common';
+import { AppHeader, AppText, AppGradientBackground, ExpertAvatar } from '../../../../components/common';
 import { theme } from '../../../../config/theme';
+import { ENV } from '../../../../config/env';
+import { useJoinBookingMutation } from '../../../../hooks';
+import { getErrorMessage, showAppAlert } from '../../../../utils/error';
 
 import VerifiedBadgeSvg from '../../../../assets/icons/verifiedBadge.svg';
 import CalendarIconSvg from '../../../../assets/icons/calendarIcon.svg';
@@ -24,36 +29,93 @@ import MicIconSvg from '../../../../assets/icons/micIcon.svg';
 import MicOffIconSvg from '../../../../assets/icons/micOffIcon.svg';
 import ChatBubbleIconSvg from '../../../../assets/icons/chatBubbleIcon.svg';
 import UserIconSvg from '../../../../assets/icons/userIcon.svg';
-
-import DrNikitaDharmaSvg from '../../../../assets/images/DrNikitaDharma.svg';
+import { getSessionDoctorAvatar } from '../../../../utils/sessionAvatar';
 import { styles } from './styles';
+
+import useAuthStore from '../../../../store/useAuthStore';
 
 export const JoinSessionScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const isFocused = useIsFocused();
 
-  const [isCameraOn, setIsCameraOn] = useState(true);
+  const session = route.params?.session || {};
+  const isAudioOnly = String(session?.channel || '').toLowerCase() === 'audio';
+
+  const [isCameraOn, setIsCameraOn] = useState(!isAudioOnly);
   const [isMicOn, setIsMicOn] = useState(true);
+  const [isJoining, setIsJoining] = useState(false);
 
   const device = useCameraDevice('front');
   const { hasPermission, requestPermission } = useCameraPermission();
+  const joinMutation = useJoinBookingMutation();
 
-  const isMinor = route.params?.isMinor !== undefined ? route.params.isMinor : true;
+  const storeUser = useAuthStore((state) => state.user);
+  const storeIsMinor = useAuthStore((state) => state.isMinor);
+
+  const isMinor = React.useMemo(() => {
+    if (route.params?.isMinor !== undefined) {
+      return route.params.isMinor;
+    }
+    if (storeUser?.isMinor !== undefined) {
+      return storeUser.isMinor;
+    }
+    if (storeUser?.onboarding?.isMinor !== undefined) {
+      return storeUser.onboarding.isMinor;
+    }
+    const dob = storeUser?.dob || storeUser?.dateOfBirth;
+    if (dob) {
+      let birthDate: Date;
+      if (dob.includes('/')) {
+        const [d, m, y] = dob.split('/').map(Number);
+        birthDate = new Date(y, m - 1, d);
+      } else {
+        birthDate = new Date(dob);
+      }
+      if (!isNaN(birthDate.getTime())) {
+        const today = new Date();
+        let age = today.getFullYear() - birthDate.getFullYear();
+        const m = today.getMonth() - birthDate.getMonth();
+        if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+          age--;
+        }
+        return age < 18;
+      }
+    }
+    return storeIsMinor ?? false;
+  }, [route.params?.isMinor, storeUser, storeIsMinor]);
+
   const isCameraActive = Boolean(device && hasPermission && isCameraOn && isFocused);
 
   useEffect(() => {
-    if (!hasPermission) {
+    if (!isAudioOnly && !hasPermission) {
       requestPermission();
     }
-  }, [hasPermission, requestPermission]);
+    const ensureMicPermission = async () => {
+      try {
+        if (Platform.OS === 'android') {
+          const granted = await PermissionsAndroid.check(
+            PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+          );
+          if (!granted) {
+            await PermissionsAndroid.request(
+              PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+            );
+          }
+        } else {
+          await (Camera as any).requestMicrophonePermission?.();
+        }
+      } catch {}
+    };
+    ensureMicPermission();
+  }, [isAudioOnly, hasPermission, requestPermission]);
 
   const handleToggleCamera = async () => {
     if (!isCameraOn) {
       if (!hasPermission) {
         const isGranted = await requestPermission();
         if (!isGranted) {
-          Alert.alert('Permission Denied', 'Camera permission is required to enable video preview.');
+          showAppAlert('Permission Denied', 'Camera permission is required to enable video preview.');
           return;
         }
       }
@@ -63,16 +125,68 @@ export const JoinSessionScreen: React.FC = () => {
     }
   };
 
-  const session = route.params?.session || {
-    doctorName: 'Dr. Anjali Sharma',
-    specialty: isMinor ? 'Relationship counseling' : 'Relationship Expert',
-    dateTime: '16 Sep 2026 06:00 PM',
-    duration: '45 Minutes',
-    mode: 'Online Session',
-    AvatarComponent: DrNikitaDharmaSvg,
-  };
+  const doctorName = session.expert?.name || session.doctorName || 'Expert';
+  const specialty = session.expert?.professionalTitle || session.specialty || '';
+  const profileImage = session.expert?.profileImage || session.profileImage;
 
-  const AvatarComp = session.AvatarComponent || DrNikitaDharmaSvg;
+  const AvatarComp = getSessionDoctorAvatar(session);
+
+  const handleJoinPress = async () => {
+    if (isJoining) return;
+    const sessionId: string = session.id || session._id || session.bookingId || '';
+    let sessionToPass = { ...session };
+
+    if (!sessionToPass.token && !sessionToPass.livekitToken && sessionId) {
+      setIsJoining(true);
+      try {
+        const res = await joinMutation.mutateAsync(sessionId);
+        const joinData = (res?.data || {}) as any;
+        sessionToPass = {
+          ...sessionToPass,
+          ...joinData,
+          roomId: joinData.roomId || sessionToPass.roomId || `room_${sessionId}`,
+          token: joinData.token || joinData.livekitToken || joinData.accessToken,
+          wsUrl: joinData.wsUrl || ENV.LIVEKIT_WS_URL,
+          serverUrl: joinData.wsUrl || joinData.serverUrl || joinData.livekitUrl || joinData.url || ENV.LIVEKIT_WS_URL,
+        };
+      } catch (err: any) {
+        setIsJoining(false);
+        const msg = getErrorMessage(err, 'Failed to prepare video session room.');
+        const isEnded =
+          msg.toLowerCase().includes('ended') ||
+          msg.toLowerCase().includes('completed') ||
+          msg.toLowerCase().includes('missed') ||
+          msg.toLowerCase().includes('cancel') ||
+          msg.toLowerCase().includes('expire');
+
+        showAppAlert(
+          isEnded ? 'Session Ended' : 'Unable to Join',
+          msg,
+          [
+            {
+              text: 'OK',
+              onPress: () => {
+                if (isEnded) {
+                  navigation.goBack();
+                }
+              },
+            },
+          ],
+        );
+        return;
+      }
+      setIsJoining(false);
+    } else if (!sessionToPass.serverUrl) {
+      sessionToPass.serverUrl = sessionToPass.wsUrl || ENV.LIVEKIT_WS_URL;
+    }
+
+    navigation.replace('VideoCall', {
+      session: sessionToPass,
+      isMinor,
+      initialCameraOn: isCameraOn,
+      initialMicOn: isMicOn,
+    });
+  };
 
   return (
     <ScreenWrapper
@@ -94,7 +208,14 @@ export const JoinSessionScreen: React.FC = () => {
           <View style={styles.topExpertCard}>
             <View style={styles.avatarWrapper}>
               <View style={styles.avatarBox}>
-                <AvatarComp width={52} height={52} />
+                <ExpertAvatar
+                  uri={profileImage}
+                  name={doctorName}
+                  AvatarComponent={AvatarComp}
+                  width={50}
+                  height={50}
+                  borderRadius={25}
+                />
               </View>
               <View style={styles.badgeOverlay}>
                 <VerifiedBadgeSvg width={14} height={14} />
@@ -106,7 +227,7 @@ export const JoinSessionScreen: React.FC = () => {
                 {isMinor ? 'Counseling Session' : 'Expert Session'}
               </AppText>
               <AppText style={styles.topSubtext}>
-                {session.doctorName} • {session.specialty}
+                {doctorName}{specialty ? ` • ${specialty}` : ''}
               </AppText>
             </View>
           </View>
@@ -122,8 +243,10 @@ export const JoinSessionScreen: React.FC = () => {
 
             {!isCameraOn && (
               <View style={styles.cameraOffOverlay}>
-                <CameraOffIconSvg width={40} height={40} color="#94A3B8" />
-                <AppText style={styles.cameraOffText}>Camera is turned off</AppText>
+                <CameraOffIconSvg width={40} height={40} color={theme.colors.slateGray} />
+                <AppText style={styles.cameraOffText}>
+                  {isAudioOnly ? 'Audio Consultation (Camera off)' : 'Camera is Turned Off'}
+                </AppText>
               </View>
             )}
 
@@ -133,14 +256,14 @@ export const JoinSessionScreen: React.FC = () => {
                 onPress={requestPermission}
                 activeOpacity={0.8}
               >
-                <CameraOffIconSvg width={40} height={40} color="#94A3B8" />
+                <CameraOffIconSvg width={40} height={40} color={theme.colors.slateGray} />
                 <AppText style={styles.cameraOffText}>Tap to allow camera permission</AppText>
               </TouchableOpacity>
             )}
 
             <View style={styles.participantNameBadge}>
               <AppText style={styles.participantName}>
-                {isMinor ? 'Nikita Mehta' : 'Niti Tylor'}
+                {storeUser?.name || 'You'}
               </AppText>
             </View>
           </View>
@@ -158,7 +281,9 @@ export const JoinSessionScreen: React.FC = () => {
                   <AppText style={styles.gridLabel}>Date & Time</AppText>
                 </View>
                 <AppText style={styles.gridValue}>
-                  {session.dateTime || '16 Sep 2026\n06:00 PM'}
+                  {session.date
+                    ? (session.startTime ? `${session.date}\n${session.startTime}` : session.date)
+                    : (session.dateTime || '')}
                 </AppText>
               </View>
 
@@ -168,7 +293,7 @@ export const JoinSessionScreen: React.FC = () => {
                   <AppText style={styles.gridLabel}>Duration</AppText>
                 </View>
                 <AppText style={styles.gridValue}>
-                  {session.duration || '45 Minutes'}
+                  {session.durationMinutes ? `${session.durationMinutes} min` : (session.duration || '')}
                 </AppText>
               </View>
 
@@ -240,7 +365,21 @@ export const JoinSessionScreen: React.FC = () => {
           <TouchableOpacity
             style={[styles.actionCircleBtn, styles.btnNavy]}
             activeOpacity={0.8}
-            onPress={() => navigation.navigate('SessionChat', { session })}
+            onPress={() => {
+              const { ...rest } = session;
+              const resolvedId =
+                rest._id ||
+                rest.id ||
+                (rest.bookingId && /^[0-9a-fA-F]{24}$/.test(String(rest.bookingId))
+                  ? rest.bookingId
+                  : '') ||
+                rest.bookingId ||
+                '';
+              navigation.navigate('SessionChat', {
+                bookingId: resolvedId,
+                session: rest,
+              });
+            }}
           >
             <ChatBubbleIconSvg width={20} height={20} color={theme.colors.white} stroke={theme.colors.white} />
           </TouchableOpacity>
@@ -248,9 +387,14 @@ export const JoinSessionScreen: React.FC = () => {
           <TouchableOpacity
             style={styles.greenJoinBtn}
             activeOpacity={0.85}
-            onPress={() => navigation.navigate('VideoCall', { session, isMinor })}
+            disabled={isJoining}
+            onPress={handleJoinPress}
           >
-            <AppText style={styles.greenJoinBtnText}>Join Session</AppText>
+            {isJoining ? (
+              <ActivityIndicator size="small" color={theme.colors.white} />
+            ) : (
+              <AppText style={styles.greenJoinBtnText}>Join Session</AppText>
+            )}
           </TouchableOpacity>
         </View>
       </View>

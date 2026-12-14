@@ -1,65 +1,121 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useMemo } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { theme } from '../../config/theme';
-
-import CounselingSvg from '../../assets/icons/Counseling.svg';
-import RelationshipsSvg from '../../assets/icons/Relationships.svg';
-import NutritionSvg from '../../assets/icons/Nutrition.svg';
-import FitnessSvg from '../../assets/icons/Fitness.svg';
-import EducationSvg from '../../assets/icons/Education.svg';
-import CareerSvg from '../../assets/icons/Career.svg';
-import LegalSvg from '../../assets/icons/Legal.svg';
-import MoreSvg from '../../assets/icons/more.svg';
+import { getCategoryVisual, MoreSvg } from '../../assets/icons';
 
 export interface CategoryItem {
   id: string;
+  name?: string;
   label: string;
   Icon: React.FC<any>;
   bgColor: string;
+  isMore?: boolean;
+  subCategories?: any[];
 }
 
-const CATEGORIES: CategoryItem[] = [
-  { id: 'counseling', label: 'Counseling', Icon: CounselingSvg, bgColor: theme.colors.softMint },
-  { id: 'relationships', label: 'Relationships', Icon: RelationshipsSvg, bgColor: theme.colors.softRose },
-  { id: 'nutrition', label: 'Nutrition', Icon: NutritionSvg, bgColor: theme.colors.softSage },
-  { id: 'fitness', label: 'Fitness', Icon: FitnessSvg, bgColor: theme.colors.softPeriwinkle },
-  { id: 'education', label: 'Education', Icon: EducationSvg, bgColor: theme.colors.softSkyBlue },
-  { id: 'career', label: 'Career', Icon: CareerSvg, bgColor: theme.colors.softLavender },
-  { id: 'legal', label: 'Legal', Icon: LegalSvg, bgColor: theme.colors.softWarmYellow },
-  { id: 'more', label: 'More', Icon: MoreSvg, bgColor: theme.colors.softAmber },
-];
-
 interface ExploreCategoriesGridProps {
+  categories?: any[];
+  concerns?: any[];
+  isLoading?: boolean;
   onSelectCategory?: (category: CategoryItem) => void;
 }
 
 export const ExploreCategoriesGrid: React.FC<ExploreCategoriesGridProps> = ({
+  categories,
+  concerns,
+  isLoading = false,
   onSelectCategory,
 }) => {
+  const displayCategories = useMemo<CategoryItem[]>(() => {
+    const rawList =
+      Array.isArray(categories) && categories.length > 0
+        ? categories
+        : Array.isArray(concerns) && concerns.length > 0
+          ? concerns
+          : [];
+
+    if (rawList.length === 0) {
+      return [];
+    }
+
+    const maxItems = rawList.length > 7 ? 7 : rawList.length;
+    const mapped = rawList.slice(0, maxItems).map((item: any, idx: number) => {
+      const name =
+        typeof item === 'string'
+          ? item
+          : String(item.name || item.label || '');
+      const label =
+        typeof item === 'string'
+          ? item
+          : String(item.label || item.name || 'Category');
+      const id =
+        typeof item === 'string'
+          ? item
+          : String(item.id || item._id || item.name || label || idx);
+
+      const visual = getCategoryVisual(label || name, idx);
+
+      return {
+        id,
+        name,
+        label,
+        Icon: visual.IconComp,
+        bgColor: visual.bgColor,
+        subCategories: Array.isArray(item.subCategories) ? item.subCategories : [],
+      };
+    });
+
+    if (rawList.length > 7) {
+      return [
+        ...mapped,
+        {
+          id: 'more',
+          name: 'More',
+          label: 'More',
+          Icon: MoreSvg,
+          bgColor: theme.colors.softAmber,
+          isMore: true,
+        },
+      ];
+    }
+
+    return mapped;
+  }, [categories, concerns]);
+
+  if (!isLoading && displayCategories.length === 0) {
+    return null;
+  }
+
   return (
     <View style={styles.container}>
       <Text style={styles.sectionTitle}>Explore Categories</Text>
 
-      <View style={styles.grid}>
-        {CATEGORIES.map((cat) => {
-          const IconComp = cat.Icon;
-          return (
-            <TouchableOpacity
-              key={cat.id}
-              style={[styles.card, { backgroundColor: cat.bgColor }]}
-              activeOpacity={0.8}
-              onPress={() => onSelectCategory && onSelectCategory(cat)}
-            >
-              <View style={styles.iconWrapper}>
-                <IconComp width={32} height={32} />
-              </View>
-              <Text style={styles.label} numberOfLines={1}>
-                {cat.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      {isLoading && displayCategories.length === 0 ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="small" color={theme.colors.purple} />
+        </View>
+      ) : (
+        <View style={styles.grid}>
+          {displayCategories.map((cat) => {
+            const IconComp = cat.Icon;
+            return (
+              <TouchableOpacity
+                key={cat.id}
+                style={[styles.card, { backgroundColor: cat.bgColor }]}
+                activeOpacity={0.8}
+                onPress={() => onSelectCategory && onSelectCategory(cat)}
+              >
+                <View style={styles.iconWrapper}>
+                  <IconComp width={36} height={36} />
+                </View>
+                <Text style={styles.label} numberOfLines={1}>
+                  {cat.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
     </View>
   );
 };
@@ -74,6 +130,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: theme.colors.black,
     marginBottom: 14,
+  },
+  loadingContainer: {
+    paddingVertical: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   grid: {
     flexDirection: 'row',

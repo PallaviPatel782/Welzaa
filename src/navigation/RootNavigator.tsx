@@ -1,10 +1,16 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { RootStackParamList } from './types';
 import { AuthNavigator } from './AuthNavigator';
 import { MainTabNavigator } from './MainTabNavigator';
+import { navigationRef } from './navigationRef';
+import {
+  setMainAppReady,
+  consumePendingNotification,
+  handleNotificationClick,
+} from '../utils/notificationService';
 import {
   SosScreen,
   NotificationScreen,
@@ -25,6 +31,7 @@ import {
   AboutUsScreen,
   PrivacyPolicyScreen,
   TermsConditionsScreen,
+  DeleteAccountScreen,
   SessionDetailsScreen,
   JoinSessionScreen,
   VideoCallScreen,
@@ -40,15 +47,46 @@ import {
   SessionBookedScreen,
   GetToKnowYouScreen,
   FindingExpertScreen,
+  ManageAddressScreen,
+  LeaveReviewScreen,
 } from '../screens/main';
+import { LocationAccessScreen } from '../screens/auth/locationAccess/LocationAccessScreen';
+import { YourConcernsScreen } from '../screens/auth/yourConcerns';
+import { ActiveCallOverlay } from '../components/session';
+import useAuthStore from '../store/useAuthStore';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+const WelzaaExpertRedirectScreen: React.FC<{ navigation: any; route: any }> = ({ navigation, route }) => {
+  useEffect(() => {
+    navigation.replace('Main', {
+      screen: 'Expert',
+      params: {
+        viewMode: 'welzaa',
+        initialCategory: route.params?.initialCategory,
+      },
+    });
+  }, [navigation, route.params]);
+
+  return null;
+};
+
 export const RootNavigator: React.FC = () => {
+  const isAuthenticated = useAuthStore(state => state.isAuthenticated);
+
   return (
-    <NavigationContainer>
+    <NavigationContainer
+      ref={navigationRef}
+      onReady={() => {
+        setMainAppReady(true);
+        const pendingNotif = consumePendingNotification();
+        if (pendingNotif) {
+          handleNotificationClick(pendingNotif);
+        }
+      }}
+    >
       <Stack.Navigator
-        initialRouteName="Auth"
+        initialRouteName={isAuthenticated ? 'Main' : 'Auth'}
         screenOptions={{
           headerShown: false,
           animation: 'slide_from_right',
@@ -56,6 +94,36 @@ export const RootNavigator: React.FC = () => {
       >
         <Stack.Screen name="Auth" component={AuthNavigator} />
         <Stack.Screen name="Main" component={MainTabNavigator} />
+        <Stack.Screen name="WelzaaExpert" component={WelzaaExpertRedirectScreen} />
+        <Stack.Screen name="YourConcerns">
+          {({ navigation }) => (
+            <YourConcernsScreen
+              onContinue={() => {
+                if (navigation.canGoBack()) {
+                  navigation.goBack();
+                } else {
+                  navigation.navigate('Main');
+                }
+              }}
+              onExploreLater={() => {
+                if (navigation.canGoBack()) {
+                  navigation.goBack();
+                } else {
+                  navigation.navigate('Main');
+                }
+              }}
+              onBack={() => {
+                if (navigation.canGoBack()) {
+                  navigation.goBack();
+                } else {
+                  navigation.navigate('Main');
+                }
+              }}
+            />
+          )}
+        </Stack.Screen>
+        <Stack.Screen name="ManageAddress" component={ManageAddressScreen} />
+        <Stack.Screen name="LocationAccess" component={LocationAccessScreen} />
         <Stack.Screen name="Sos">
           {({ navigation }) => <SosScreen onBack={() => navigation.goBack()} />}
         </Stack.Screen>
@@ -79,9 +147,11 @@ export const RootNavigator: React.FC = () => {
         <Stack.Screen name="AboutUs" component={AboutUsScreen} />
         <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
         <Stack.Screen name="TermsConditions" component={TermsConditionsScreen} />
+        <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} />
         <Stack.Screen name="SessionDetails" component={SessionDetailsScreen} />
         <Stack.Screen name="JoinSession" component={JoinSessionScreen} />
         <Stack.Screen name="VideoCall" component={VideoCallScreen} />
+        <Stack.Screen name="LeaveReview" component={LeaveReviewScreen} />
         <Stack.Screen name="RescheduleSession" component={RescheduleSessionScreen} />
         <Stack.Screen name="CancelSession" component={CancelSessionScreen} />
         <Stack.Screen name="RefundPolicy" component={RefundPolicyScreen} />
@@ -95,6 +165,7 @@ export const RootNavigator: React.FC = () => {
         <Stack.Screen name="GetToKnowYou" component={GetToKnowYouScreen} />
         <Stack.Screen name="FindingExpert" component={FindingExpertScreen} />
       </Stack.Navigator>
+      <ActiveCallOverlay />
     </NavigationContainer>
   );
 };

@@ -4,21 +4,27 @@ import { theme } from '../../config/theme';
 
 interface DailyQuoteCardProps {
   quote?: string;
+  author?: string | null;
 }
 
 export const DailyQuoteCard: React.FC<DailyQuoteCardProps> = ({
-  quote = 'Don’t give up good things take time.',
+  quote,
+  author,
 }) => {
+  if (!quote) return null;
+
   return (
     <View style={styles.container}>
       <Text style={styles.sectionTitle}>Daily Quotes</Text>
 
       <View style={styles.quoteCard}>
         <Text style={styles.quoteText}>{quote}</Text>
+        {!!author && <Text style={styles.authorText}>— {author}</Text>}
       </View>
     </View>
   );
 };
+
 
 const styles = StyleSheet.create({
   container: {
@@ -50,4 +56,12 @@ const styles = StyleSheet.create({
     color: theme.colors.amberDarkText,
     lineHeight: 18,
   },
+  authorText: {
+    fontFamily: theme.fonts.medium,
+    fontSize: 12,
+    color: theme.colors.amberDarkText,
+    marginTop: 6,
+    textAlign: 'right',
+  },
 });
+

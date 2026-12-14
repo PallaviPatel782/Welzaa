@@ -1,4 +1,5 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   View,
   Text,
@@ -17,6 +18,7 @@ const ILLUSTRATION_SIZE = Math.min(SCREEN_WIDTH * 0.75, 250);
 
 interface WelcomeScreenProps {
   onComplete?: () => void;
+  onLogin?: () => void;
 }
 
 const ONBOARDING_DATA = [
@@ -43,9 +45,13 @@ const ONBOARDING_DATA = [
   },
 ];
 
-export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onComplete }) => {
+export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onComplete, onLogin }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const scrollViewRef = useRef<any>(null);
+
+  useEffect(() => {
+    AsyncStorage.setItem('welzaa_has_seen_welcome', 'true').catch(() => {});
+  }, []);
 
   const handleNext = () => {
     if (currentIndex < ONBOARDING_DATA.length - 1) {
@@ -125,7 +131,15 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onComplete }) => {
               <Text style={styles.skipText}>Skip</Text>
             </TouchableOpacity>
           ) : (
-            <View style={styles.skipPlaceholder} />
+            <TouchableOpacity
+              onPress={onLogin || onComplete}
+              activeOpacity={0.7}
+              hitSlop={{ top: 10, bottom: 10, left: 20, right: 20 }}
+            >
+              <Text style={styles.skipText}>
+                Already have an account? <Text style={styles.loginBoldText}>Log in</Text>
+              </Text>
+            </TouchableOpacity>
           )}
         </View>
       </View>

@@ -84,6 +84,9 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 24,
   },
+  clockIcon: {
+    marginRight: 6,
+  },
   resendText: {
     fontFamily: theme.fonts.regular,
     fontSize: 13,

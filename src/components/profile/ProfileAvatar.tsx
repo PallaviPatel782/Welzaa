@@ -4,6 +4,7 @@ import { launchImageLibrary } from 'react-native-image-picker';
 import { theme } from '../../config/theme';
 import UserIconSvg from '../../assets/icons/userIcon.svg';
 import CameraIconSvg from '../../assets/icons/cameraIcon.svg';
+import { resolveImageUrl } from '../../utils/formatters';
 
 interface ProfileAvatarProps {
   photoUri?: string | null;
@@ -16,6 +17,13 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
   onPhotoChange,
   onCameraPress,
 }) => {
+  const resolvedPhoto = resolveImageUrl(photoUri);
+  const [imageError, setImageError] = React.useState(false);
+
+  React.useEffect(() => {
+    setImageError(false);
+  }, [resolvedPhoto]);
+
   const handleSelectImage = async () => {
     if (onCameraPress) {
       onCameraPress();
@@ -48,8 +56,12 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
         activeOpacity={0.85}
         onPress={handleSelectImage}
       >
-        {photoUri ? (
-          <Image source={{ uri: photoUri }} style={styles.avatarImage} />
+        {resolvedPhoto && !imageError ? (
+          <Image
+            source={{ uri: resolvedPhoto }}
+            style={styles.avatarImage}
+            onError={() => setImageError(true)}
+          />
         ) : (
           <UserIconSvg width={40} height={40} color={theme.colors.darkText} />
         )}
@@ -68,7 +80,8 @@ export const ProfileAvatar: React.FC<ProfileAvatarProps> = ({
 const styles = StyleSheet.create({
   container: {
     alignSelf: 'center',
-    marginVertical: 20,
+    marginTop: 12,
+    marginBottom: 16,
     position: 'relative',
   },
   avatarCircle: {

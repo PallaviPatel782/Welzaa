@@ -1,8 +1,15 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { FilterCriteria } from '../../types';
+import { ExpertSortOption, FilterCriteria } from '../../types';
 import { theme } from '../../config/theme';
 import CloseIconSvg from '../../assets/icons/closeIcon.svg';
+
+const SORT_LABELS: Record<ExpertSortOption, string> = {
+  rating: 'Top Rated',
+  price_low: 'Price: Low-High',
+  price_high: 'Price: High-Low',
+  experience: 'Most Experienced',
+};
 
 interface ActiveFilterChipsProps {
   filters: FilterCriteria | null;
@@ -20,6 +27,50 @@ export const ActiveFilterChips: React.FC<ActiveFilterChipsProps> = ({
   if (!filters) return null;
 
   const chips: { key: string; label: string; onRemove: () => void }[] = [];
+
+  if (filters.category) {
+    chips.push({
+      key: 'category',
+      label: `Category: ${filters.category}`,
+      onRemove: () => {
+        const next = { ...filters, category: undefined, subCategory: undefined };
+        checkEmptyAndEmit(next);
+      },
+    });
+  }
+
+  if (filters.subCategory) {
+    chips.push({
+      key: 'subCategory',
+      label: `Sub: ${filters.subCategory}`,
+      onRemove: () => {
+        const next = { ...filters, subCategory: undefined };
+        checkEmptyAndEmit(next);
+      },
+    });
+  }
+
+  if (filters.duration && filters.duration !== 15) {
+    chips.push({
+      key: 'duration',
+      label: `${filters.duration} mins`,
+      onRemove: () => {
+        const next = { ...filters, duration: 15 };
+        checkEmptyAndEmit(next);
+      },
+    });
+  }
+
+  if (filters.sort && filters.sort !== 'rating') {
+    chips.push({
+      key: 'sort',
+      label: SORT_LABELS[filters.sort] || filters.sort,
+      onRemove: () => {
+        const next = { ...filters, sort: 'rating' as ExpertSortOption };
+        checkEmptyAndEmit(next);
+      },
+    });
+  }
 
   if (filters.specializations && filters.specializations.length > 0) {
     filters.specializations.forEach((spec) => {
@@ -46,12 +97,12 @@ export const ActiveFilterChips: React.FC<ActiveFilterChipsProps> = ({
     });
   }
 
-  if (filters.priceMax && filters.priceMax < 5000) {
+  if (filters.priceMax !== undefined && filters.priceMax !== null) {
     chips.push({
       key: 'price',
       label: `≤ ₹${filters.priceMax}`,
       onRemove: () => {
-        const next = { ...filters, priceMax: 5000 };
+        const next = { ...filters, priceMax: null };
         checkEmptyAndEmit(next);
       },
     });
@@ -60,7 +111,7 @@ export const ActiveFilterChips: React.FC<ActiveFilterChipsProps> = ({
   if (filters.ratingMin && filters.ratingMin > 0) {
     chips.push({
       key: 'rating',
-      label: `★ ${filters.ratingMin.toFixed(1)}+`,
+      label: `★ ${filters.ratingMin}+`,
       onRemove: () => {
         const next = { ...filters, ratingMin: 0 };
         checkEmptyAndEmit(next);
@@ -85,11 +136,13 @@ export const ActiveFilterChips: React.FC<ActiveFilterChipsProps> = ({
   function checkEmptyAndEmit(nextFilters: FilterCriteria) {
     const hasSpec = nextFilters.specializations && nextFilters.specializations.length > 0;
     const hasMode = nextFilters.mode && nextFilters.mode !== 'Both';
-    const hasPrice = nextFilters.priceMax && nextFilters.priceMax < 5000;
+    const hasPrice = nextFilters.priceMax !== undefined && nextFilters.priceMax !== null;
     const hasRating = nextFilters.ratingMin && nextFilters.ratingMin > 0;
     const hasLang = nextFilters.languages && nextFilters.languages.length > 0;
+    const hasDuration = Boolean(nextFilters.duration && nextFilters.duration !== 15);
+    const hasSort = Boolean(nextFilters.sort && nextFilters.sort !== 'rating');
 
-    if (!hasSpec && !hasMode && !hasPrice && !hasRating && !hasLang) {
+    if (!hasSpec && !hasMode && !hasPrice && !hasRating && !hasLang && !hasDuration && !hasSort) {
       onClearAll();
     } else {
       onRemoveFilter(nextFilters);

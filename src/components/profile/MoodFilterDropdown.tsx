@@ -13,10 +13,10 @@ interface MoodFilterDropdownProps {
 }
 
 const FILTER_OPTIONS: FilterOption[] = [
-  'Last 7 days',
-  'Last 30 days',
   'This Month',
   'Last Month',
+  'Last 7 days',
+  'Last 30 days',
   'Date Range',
 ];
 
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
   },
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.12)',
+    backgroundColor: theme.colors.blackAlpha12,
     paddingTop: 155,
     paddingRight: 16,
     alignItems: 'flex-end',

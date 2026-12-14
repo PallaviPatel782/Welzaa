@@ -21,6 +21,9 @@ export interface AppButtonProps extends TouchableOpacityProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
   isLoading?: boolean;
+  loading?: boolean;
+  loadingText?: string;
+  loadingTitle?: string;
   disabled?: boolean;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
@@ -28,12 +31,29 @@ export interface AppButtonProps extends TouchableOpacityProps {
   textStyle?: StyleProp<TextStyle>;
 }
 
+const getDefaultLoadingText = (title: string): string => {
+  const upper = title.trim().toUpperCase();
+  if (upper.includes('SEND OTP')) return 'Sending OTP...';
+  if (upper.includes('VERIFY')) return 'Verifying...';
+  if (upper.includes('CONFIRM LOCATION')) return 'Confirming Location...';
+  if (upper.includes('RESCHEDULE')) return 'Rescheduling...';
+  if (upper.includes('CANCEL')) return 'Cancelling...';
+  if (upper.includes('BOOK')) return 'Booking Session...';
+  if (upper.includes('PAY')) return 'Processing Payment...';
+  if (upper.includes('APPLY')) return 'Applying...';
+  if (upper.includes('CONTINUE')) return 'Processing...';
+  return 'Please wait...';
+};
+
 export const AppButton: React.FC<AppButtonProps> = ({
   title,
   onPress,
   variant = 'primary',
   size = 'medium',
   isLoading = false,
+  loading = false,
+  loadingText,
+  loadingTitle,
   disabled = false,
   leftIcon,
   rightIcon,
@@ -42,6 +62,9 @@ export const AppButton: React.FC<AppButtonProps> = ({
   activeOpacity = 0.85,
   ...rest
 }) => {
+  const showLoading = isLoading || loading;
+  const activeLoadingText = loadingText || loadingTitle || getDefaultLoadingText(title);
+
   const getVariantStyles = () => {
     switch (variant) {
       case 'primary':
@@ -112,11 +135,16 @@ export const AppButton: React.FC<AppButtonProps> = ({
       ]}
       activeOpacity={activeOpacity}
       onPress={onPress}
-      disabled={disabled || isLoading}
+      disabled={disabled || showLoading}
       {...rest}
     >
-      {isLoading ? (
-        <ActivityIndicator color={vStyles.text.color} size="small" />
+      {showLoading ? (
+        <View style={styles.contentRow}>
+          <ActivityIndicator color={vStyles.text.color} size="small" style={{ marginRight: 8 }} />
+          <Text style={[vStyles.text, sStyles.text, disabled && styles.disabledText, textStyle]}>
+            {activeLoadingText}
+          </Text>
+        </View>
       ) : (
         <View style={styles.contentRow}>
           {leftIcon && <View style={styles.iconMarginRight}>{leftIcon}</View>}

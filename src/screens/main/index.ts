@@ -7,3 +7,4 @@ export * from './profile';
 export * from './sos/SosScreen';
 export * from './notification/NotificationScreen';
 export * from './wallet';
+export * from './manageAddress';

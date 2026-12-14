@@ -5,6 +5,8 @@ import {
   TouchableOpacity,
   TextInput,
   Image,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { ScreenWrapper } from '../../../../components/layout';
@@ -15,36 +17,99 @@ import {
   JournalCard,
   JournalEntry,
 } from '../../../../components/profile';
-import {
-  MOCK_JOURNAL_ENTRIES,
-  MOCK_WELLNESS_ARTICLES,
-  WellnessArticle,
-} from '../../../../mock';
+import { WellnessArticleItem } from '../../../../types/api/wellnessTypes';
 import PlusIconSvg from '../../../../assets/icons/plusIcon.svg';
 import SearchIconSvg from '../../../../assets/icons/searchIcon.svg';
+import Note from '../../../../assets/icons/note.svg';
+import { useJournalListQuery } from '../../../../hooks/queries/useJournalQueries';
+import {
+  useWellnessArticlesQuery,
+  useWellnessCategoriesQuery,
+} from '../../../../hooks/queries/useWellnessQueries';
+import { getWellnessCoverImageUri } from '../../../../utils/formatters';
 import { styles } from './styles';
 
-const CATEGORIES = ['All', 'Mental Health', 'Self Care', 'Mindfulness'];
+const NO_IMAGE_FOUND = require('../../../../assets/images/no-image-found.png');
+
+const formatArticleDate = (dateString?: string) => {
+  if (!dateString) return '';
+  try {
+    const d = new Date(dateString);
+    if (isNaN(d.getTime())) return dateString;
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const day = d.getDate();
+    const month = months[d.getMonth()];
+    const year = d.getFullYear();
+    let hours = d.getHours();
+    const minutes = d.getMinutes().toString().padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12 || 12;
+    return `${day} ${month} ${year} • ${hours}:${minutes} ${ampm}`;
+  } catch {
+    return dateString;
+  }
+};
 
 export const JournalEntriesScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const initialTab = route.params?.initialTab || 'myJournal';
   const [activeTab, setActiveTab] = useState<'myJournal' | 'articles'>(initialTab);
-  const [entries] = useState<JournalEntry[]>(MOCK_JOURNAL_ENTRIES);
 
-  // Wellness Articles State
+  const {
+    data: journalResponse,
+    isLoading: isJournalsLoading,
+    isRefetching: isJournalRefetching,
+    refetch: refetchJournals,
+  } = useJournalListQuery();
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
 
-  const filteredArticles = MOCK_WELLNESS_ARTICLES.filter((article) => {
+  const categoriesQuery = useWellnessCategoriesQuery();
+  const apiCategories = categoriesQuery.data?.data || [];
+  const categories =
+    apiCategories.length > 0
+      ? Array.from(new Set(['All', ...apiCategories]))
+      : ['All'];
+
+  const {
+    data: articlesResponse,
+    isLoading: isArticlesLoading,
+    isRefetching: isArticlesRefetching,
+    refetch: refetchArticles,
+  } = useWellnessArticlesQuery({
+    category: selectedCategory !== 'All' ? selectedCategory : undefined,
+    search: searchQuery ? searchQuery : undefined,
+  });
+
+  const apiArticles = articlesResponse?.data;
+  const articlesList: WellnessArticleItem[] = apiArticles || [];
+
+
+  const filteredArticles = articlesList.filter((article) => {
     const matchesCategory =
-      selectedCategory === 'All' || article.category === selectedCategory;
+      selectedCategory === 'All' ||
+      article.category?.toLowerCase() === selectedCategory?.toLowerCase();
     const matchesSearch =
-      article.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      article.subtitle.toLowerCase().includes(searchQuery.toLowerCase());
+      !searchQuery.trim() ||
+      article.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      article.subtitle?.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
   });
+
+  const entries: JournalEntry[] = (journalResponse?.data || []).map((item) => ({
+
+    id: item.id,
+    title: item.title,
+    content: item.content || item.preview || '',
+    preview: item.preview,
+    mood: item.mood,
+    tags: item.tags,
+    tag: item.tags && item.tags.length > 0 ? item.tags[0] : '',
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  }));
 
   return (
     <ScreenWrapper
@@ -56,7 +121,22 @@ export const JournalEntriesScreen: React.FC = () => {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={activeTab === 'myJournal' ? isJournalRefetching : isArticlesRefetching}
+            onRefresh={() => {
+              if (activeTab === 'myJournal') {
+                refetchJournals();
+              } else {
+                refetchArticles();
+              }
+            }}
+            tintColor={theme.colors.purple}
+            colors={[theme.colors.purple]}
+          />
+        }
       >
+
         <JournalHeaderBanner />
 
         <View style={styles.tabRow}>
@@ -82,13 +162,27 @@ export const JournalEntriesScreen: React.FC = () => {
         </View>
 
         {activeTab === 'myJournal' ? (
-          entries.map((entry) => (
-            <JournalCard
-              key={entry.id}
-              entry={entry}
-              onPress={() => navigation.navigate('JournalDetail', { entry })}
-            />
-          ))
+          isJournalsLoading && entries.length === 0 ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color={theme.colors.purple} />
+            </View>
+          ) : entries.length === 0 ? (
+            <View style={styles.emptyContainer}>
+              <Note width={40} height={40} color={theme.colors.gray} />
+              <AppText style={styles.emptyTitle}>No journal entries yet</AppText>
+              <AppText style={styles.emptySubtitle}>
+                A safe space for your thoughts, feelings, and personal growth. Tap + below to add your first entry!
+              </AppText>
+            </View>
+          ) : (
+            entries.map((entry) => (
+              <JournalCard
+                key={entry.id}
+                entry={entry}
+                onPress={() => navigation.navigate('JournalDetail', { id: entry.id, entry })}
+              />
+            ))
+          )
         ) : (
           <View>
             <View style={styles.searchBarContainer}>
@@ -107,7 +201,7 @@ export const JournalEntriesScreen: React.FC = () => {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.categoriesScroll}
             >
-              {CATEGORIES.map((cat) => {
+              {categories.map((cat) => {
                 const isActive = selectedCategory === cat;
                 return (
                   <TouchableOpacity
@@ -124,37 +218,66 @@ export const JournalEntriesScreen: React.FC = () => {
               })}
             </ScrollView>
 
-            <View style={styles.articlesList}>
-              {filteredArticles.map((article: WellnessArticle) => (
-                <TouchableOpacity
-                  key={article.id}
-                  style={styles.articleCard}
-                  activeOpacity={0.85}
-                  onPress={() =>
-                    navigation.navigate('WellnessArticleDetail', { article })
-                  }
-                >
-                  <Image
-                    source={article.image}
-                    style={styles.articleImage}
-                    resizeMode="cover"
-                  />
-                  <View style={styles.articleTextContainer}>
-                    <AppText style={styles.articleTitle} numberOfLines={2}>
-                      {article.title}
-                    </AppText>
-                    <AppText style={styles.articleSubtitle} numberOfLines={1}>
-                      {article.subtitle}
-                    </AppText>
-                    <AppText style={styles.articleDate}>
-                      {article.date}
-                    </AppText>
-                  </View>
-                </TouchableOpacity>
-              ))}
-            </View>
+            {isArticlesLoading && (!apiArticles || apiArticles.length === 0) ? (
+              <View style={styles.loadingContainer}>
+                <ActivityIndicator size="large" color={theme.colors.purple} />
+              </View>
+            ) : filteredArticles.length === 0 ? (
+              <View style={styles.emptyContainer}>
+                <SearchIconSvg width={40} height={40} color={theme.colors.gray} />
+                <AppText style={styles.emptyTitle}>No articles found</AppText>
+                <AppText style={styles.emptySubtitle}>
+                  Try adjusting your search or category filter.
+                </AppText>
+              </View>
+            ) : (
+              <View style={styles.articlesList}>
+                {filteredArticles.map((article: any, idx: number) => {
+                  const coverUri = getWellnessCoverImageUri(article.coverImage);
+                  return (
+                    <TouchableOpacity
+                      key={article.id || idx}
+                      style={styles.articleCard}
+                      activeOpacity={0.85}
+                      onPress={() =>
+                        navigation.navigate('WellnessArticleDetail', {
+                          id: article.id,
+                          article,
+                        })
+                      }
+                    >
+                      <Image
+                        source={coverUri ? { uri: coverUri } : NO_IMAGE_FOUND}
+                        style={[
+                          styles.articleImage,
+                          !coverUri && styles.noArticleImage,
+                        ]}
+                        resizeMode="cover"
+                      />
+                      <View style={styles.articleTextContainer}>
+
+
+                        <AppText style={styles.articleTitle} numberOfLines={2}>
+                          {article.title}
+                        </AppText>
+                        {article.subtitle ? (
+                          <AppText style={styles.articleSubtitle} numberOfLines={1}>
+                            {article.subtitle}
+                          </AppText>
+                        ) : null}
+                        <AppText style={styles.articleDate}>
+                          {formatArticleDate(article.publishedAt || article.date)}
+                        </AppText>
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+            )}
           </View>
         )}
+
       </ScrollView>
 
       {activeTab === 'myJournal' && (
@@ -169,3 +292,4 @@ export const JournalEntriesScreen: React.FC = () => {
     </ScreenWrapper>
   );
 };
+

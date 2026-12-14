@@ -1,14 +1,15 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { AppText } from '../common';
+import { AppText, ExpertAvatar } from '../common';
 import { theme } from '../../config/theme';
 import VerifiedBadgeSvg from '../../assets/icons/verifiedBadge.svg';
-import DrNikitaDharmaSvg from '../../assets/images/DrNikitaDharma.svg';
+import { getSessionDoctorAvatar } from '../../utils/sessionAvatar';
 
 interface DoctorSummaryCardProps {
   doctorName: string;
   specialty: string;
   AvatarComponent?: React.FC<any>;
+  profileImage?: string | null;
   rightElement?: React.ReactNode;
 }
 
@@ -16,15 +17,23 @@ export const DoctorSummaryCard: React.FC<DoctorSummaryCardProps> = ({
   doctorName,
   specialty,
   AvatarComponent,
+  profileImage,
   rightElement,
 }) => {
-  const AvatarComp = AvatarComponent || DrNikitaDharmaSvg;
+  const AvatarComp = AvatarComponent || getSessionDoctorAvatar(doctorName);
 
   return (
     <View style={styles.expertRow}>
       <View style={styles.avatarWrapper}>
         <View style={styles.avatarBox}>
-          <AvatarComp width={54} height={54} />
+          <ExpertAvatar
+            uri={profileImage}
+            name={doctorName}
+            AvatarComponent={AvatarComp}
+            width={54}
+            height={54}
+            borderRadius={27}
+          />
         </View>
         <View style={styles.badgeOverlay}>
           <VerifiedBadgeSvg width={14} height={14} />
@@ -56,7 +65,27 @@ const styles = StyleSheet.create({
     height: 54,
     borderRadius: 27,
     overflow: 'hidden',
-    backgroundColor: theme.colors.softPurpleBg,
+    backgroundColor: theme.colors.purpleBg,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarImage: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+  },
+  avatarPlaceholder: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: theme.colors.purpleBg,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarText: {
+    fontFamily: theme.fonts.bold,
+    fontSize: 20,
+    color: theme.colors.purple,
   },
   badgeOverlay: {
     position: 'absolute',

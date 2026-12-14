@@ -8,3 +8,4 @@ export * from './ArticlesSection';
 export * from './DailyQuoteCard';
 export * from './MoodCheckInModal';
 export * from './MoodToggleBar';
+export * from './HomeBannerCarousel';

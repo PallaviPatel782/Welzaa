@@ -16,7 +16,7 @@ export const CategoryTile: React.FC<CategoryTileProps> = ({
   isSelected = false,
   onPress,
   style,
-  iconSize = 30,
+  iconSize = 36,
 }) => {
   const IconComponent = category.IconComp;
 
@@ -34,8 +34,8 @@ export const CategoryTile: React.FC<CategoryTileProps> = ({
       <View style={styles.iconWrapper}>
         <IconComponent width={iconSize} height={iconSize} />
       </View>
-      <Text style={styles.tileLabel} numberOfLines={1}>
-        {category.name}
+      <Text style={styles.tileLabel} numberOfLines={2}>
+        {category.label || category.name}
       </Text>
     </TouchableOpacity>
   );

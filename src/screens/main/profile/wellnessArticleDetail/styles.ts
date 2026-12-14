@@ -6,16 +6,17 @@ export const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   heroBannerContainer: {
-    height: 230,
-    backgroundColor: theme.colors.heroBeige,
+    width: '100%',
+    backgroundColor: theme.colors.mintCoverBg,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 16,
+    overflow: 'hidden',
   },
   heroImage: {
     width: '100%',
-    height: '100%',
   },
+
+
   contentContainer: {
     paddingHorizontal: 20,
     paddingTop: 20,
@@ -51,7 +52,7 @@ export const styles = StyleSheet.create({
     color: theme.colors.darkText,
   },
   categoryBadge: {
-    backgroundColor: theme.colors.badgeGreen,
+    backgroundColor: theme.colors.green,
     paddingVertical: 5,
     paddingHorizontal: 14,
     borderRadius: 16,
@@ -90,4 +91,24 @@ export const styles = StyleSheet.create({
     color: theme.colors.darkText,
     lineHeight: 19,
   },
+  contentParagraph: {
+    fontFamily: theme.fonts.regular,
+    fontSize: 14,
+    color: theme.colors.darkText,
+    lineHeight: 22,
+    marginBottom: 14,
+  },
+  publishedDateText: {
+    fontFamily: theme.fonts.regular,
+    fontSize: 12,
+    color: theme.colors.slateGray,
+    marginBottom: 16,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 60,
+  },
 });
+

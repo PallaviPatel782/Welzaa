@@ -3,6 +3,8 @@
 .AppleDouble
 .LSOverride
 Icon?
+!src/assets/icons/
+!src/assets/icons/**
 ._*
 Thumbs.db
 

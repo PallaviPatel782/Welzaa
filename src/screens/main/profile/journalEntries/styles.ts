@@ -104,6 +104,19 @@ export const styles = StyleSheet.create({
     borderRadius: 12,
     marginRight: 14,
   },
+  noArticleImage: {
+    backgroundColor: theme.colors.imagePlaceholderBg,
+  },
+  articleImagePlaceholder: {
+    width: 68,
+    height: 68,
+    borderRadius: 12,
+    marginRight: 14,
+    backgroundColor: theme.colors.creamPlaceholderBg,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 6,
+  },
   articleTextContainer: {
     flex: 1,
   },
@@ -137,4 +150,31 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     elevation: 6,
   },
+  loadingContainer: {
+    paddingVertical: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 48,
+    paddingHorizontal: 24,
+  },
+  emptyTitle: {
+    fontFamily: theme.fonts.bold,
+    fontSize: 16,
+    color: theme.colors.dark,
+    marginTop: 12,
+    marginBottom: 6,
+    textAlign: 'center',
+  },
+  emptySubtitle: {
+    fontFamily: theme.fonts.regular,
+    fontSize: 13,
+    color: theme.colors.gray,
+    textAlign: 'center',
+    lineHeight: 18,
+  },
 });
+

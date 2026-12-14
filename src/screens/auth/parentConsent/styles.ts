@@ -50,6 +50,15 @@ export const styles = StyleSheet.create({
   inputGroup: {
     marginBottom: 16,
   },
+  inputWrapperError: {
+    borderColor: theme.colors.badgePink,
+  },
+  errorText: {
+    fontFamily: theme.fonts.regular,
+    fontSize: 12,
+    color: theme.colors.badgePink,
+    marginTop: 4,
+  },
   inputLabel: {
     fontFamily: theme.fonts.semibold,
     fontSize: 13,

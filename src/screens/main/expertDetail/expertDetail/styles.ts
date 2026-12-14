@@ -9,6 +9,21 @@ export const styles = StyleSheet.create({
   scrollContainer: {
     flex: 1,
   },
+  loadingState: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarImage: {
+    width: 110,
+    height: 118,
+  },
+  starIcon: {
+    marginRight: 4,
+  },
+  specialtyIcon: {
+    marginRight: 6,
+  },
   topWhiteSection: {
     backgroundColor: theme.colors.white,
     paddingHorizontal: 16,
@@ -28,6 +43,19 @@ export const styles = StyleSheet.create({
     height: 118,
     borderRadius: 16,
     overflow: 'hidden',
+  },
+  avatarPlaceholder: {
+    width: 110,
+    height: 118,
+    borderRadius: 16,
+    backgroundColor: theme.colors.borderGray,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarPlaceholderText: {
+    fontFamily: theme.fonts.bold,
+    fontSize: 32,
+    color: theme.colors.gray,
   },
   verifiedBadgePosition: {
     position: 'absolute',
@@ -220,6 +248,114 @@ export const styles = StyleSheet.create({
     color: theme.colors.gray,
     marginLeft: 10,
     marginTop: 2,
+  },
+  locationsAccordion: {
+    marginTop: 14,
+  },
+  locationBadgeCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: theme.colors.softPurpleBg,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 10,
+  },
+  reviewsCard: {
+    marginTop: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: theme.colors.borderGray,
+    backgroundColor: theme.colors.white,
+    padding: 14,
+  },
+  reviewsHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  reviewsSectionTitle: {
+    fontFamily: theme.fonts.bold,
+    fontSize: 14,
+    color: theme.colors.dark,
+  },
+  reviewsSummaryBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.softPurpleBg,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+  },
+  reviewsSummaryText: {
+    fontFamily: theme.fonts.bold,
+    fontSize: 12,
+    color: theme.colors.darkPurple,
+  },
+  reviewsLoader: {
+    marginVertical: 12,
+  },
+  reviewItem: {
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.borderLight,
+  },
+  reviewItemLast: {
+    borderBottomWidth: 0,
+    paddingBottom: 2,
+  },
+  reviewTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  reviewerName: {
+    fontFamily: theme.fonts.bold,
+    fontSize: 13,
+    color: theme.colors.dark,
+  },
+  reviewRatingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  reviewStarIcon: {
+    marginRight: 3,
+  },
+  reviewRatingValue: {
+    fontFamily: theme.fonts.bold,
+    fontSize: 12,
+    color: theme.colors.dark,
+  },
+  reviewComment: {
+    fontFamily: theme.fonts.regular,
+    fontSize: 12.5,
+    color: theme.colors.subtextSlate,
+    lineHeight: 18,
+  },
+  reviewDate: {
+    fontFamily: theme.fonts.regular,
+    fontSize: 11,
+    color: theme.colors.gray,
+    marginTop: 4,
+  },
+  loadMoreReviewsBtn: {
+    marginTop: 10,
+    paddingVertical: 8,
+    alignItems: 'center',
+    borderRadius: 10,
+    backgroundColor: theme.colors.softPurpleBg,
+  },
+  loadMoreReviewsText: {
+    fontFamily: theme.fonts.bold,
+    fontSize: 12,
+    color: theme.colors.purple,
+  },
+  noReviewsText: {
+    fontFamily: theme.fonts.regular,
+    fontSize: 12.5,
+    color: theme.colors.gray,
   },
   slotBannerStrip: {
     width: '100%',

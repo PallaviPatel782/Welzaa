@@ -4,6 +4,7 @@ import { theme } from '../../../../config/theme';
 export const styles = StyleSheet.create({
   scrollContent: {
     padding: 16,
+    paddingBottom: 28,
     gap: 14,
   },
   cardSection: {
@@ -15,18 +16,21 @@ export const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontFamily: theme.fonts.bold,
-    fontSize: 14,
+    fontSize: 15,
     color: theme.colors.navy,
+    marginBottom: 12,
   },
   radioOptionRow: {
     flexDirection: 'row',
-    gap: 24,
-    marginTop: 12,
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 20,
   },
   radioOption: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    paddingVertical: 4,
   },
   radioCircle: {
     width: 20,
@@ -48,157 +52,229 @@ export const styles = StyleSheet.create({
     fontSize: 14,
     color: theme.colors.darkText,
   },
-  dateHeaderRow: {
+  durationPriceHint: {
+    fontFamily: theme.fonts.medium,
+    fontSize: 12,
+    color: theme.colors.gray,
+  },
+  sectionHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 12,
   },
-  monthText: {
-    fontFamily: theme.fonts.medium,
-    fontSize: 12,
-    color: theme.colors.gray,
-  },
-  calendarIconButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#FAF5FF',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  dateStripScroll: {
-    gap: 10,
-  },
-  dateCard: {
-    width: 68,
-    height: 78,
-    borderRadius: 14,
-    backgroundColor: theme.colors.cream,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 6,
-    borderWidth: 1,
-    borderColor: theme.colors.borderGray,
-  },
-  dateCardDisabled: {
-    opacity: 0.5,
-  },
-  dateCardSelected: {
-    backgroundColor: theme.colors.purple,
-    borderColor: theme.colors.purple,
-  },
-  dayName: {
-    fontFamily: theme.fonts.medium,
-    fontSize: 10,
-    color: theme.colors.gray,
-  },
-  dayNum: {
+  sectionTitleNoMargin: {
     fontFamily: theme.fonts.bold,
-    fontSize: 18,
+    fontSize: 15,
     color: theme.colors.navy,
-    marginVertical: 2,
   },
-  subText: {
-    fontFamily: theme.fonts.semibold,
-    fontSize: 9.5,
-    color: theme.colors.gray,
-  },
-  subTextGreen: {
-    color: '#10B981',
-  },
-  textWhite: {
-    color: theme.colors.white,
-  },
-  textGreen: {
-    color: '#10B981',
-  },
-  slotHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  slotHeaderSubtext: {
-    fontFamily: theme.fonts.medium,
-    fontSize: 11,
-    color: theme.colors.gray,
-  },
-  slotsBadge: {
+  calendarTriggerBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#FAF5FF',
-    paddingVertical: 4,
+    gap: 5,
     paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 12,
+    backgroundColor: theme.colors.purpleBg,
   },
-  slotsBadgeText: {
-    fontFamily: theme.fonts.bold,
-    fontSize: 11,
+  calendarTriggerText: {
+    fontFamily: theme.fonts.semibold,
+    fontSize: 12,
     color: theme.colors.purple,
   },
-  timeGroup: {
-    marginBottom: 16,
+  dateStripContent: {
+    gap: 10,
+    paddingRight: 4,
   },
-  timeGroupHeader: {
+  dateCard: {
+    minWidth: 96,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: theme.colors.borderGray,
+    backgroundColor: theme.colors.white,
+    alignItems: 'center',
+  },
+  dateCardSelected: {
+    borderColor: theme.colors.purple,
+    backgroundColor: theme.colors.purpleSurfaceLight,
+  },
+  dateCardDisabled: {
+    backgroundColor: theme.colors.bgLight,
+    borderColor: theme.colors.borderGray,
+    opacity: 0.6,
+  },
+  datePrimaryText: {
+    fontFamily: theme.fonts.bold,
+    fontSize: 13,
+    color: theme.colors.navy,
+    marginBottom: 2,
+  },
+  dateSecondaryText: {
+    fontFamily: theme.fonts.medium,
+    fontSize: 11.5,
+    color: theme.colors.gray,
+    marginBottom: 4,
+  },
+  dateSlotsText: {
+    fontFamily: theme.fonts.semibold,
+    fontSize: 11,
+    color: theme.colors.moodHappyText,
+  },
+  dateOffText: {
+    fontFamily: theme.fonts.semibold,
+    fontSize: 11,
+    color: theme.colors.red,
+  },
+  dateNoSlotsText: {
+    fontFamily: theme.fonts.medium,
+    fontSize: 11,
+    color: theme.colors.gray,
+  },
+  dateTextSelected: {
+    color: theme.colors.purple,
+  },
+  slotPeriodBlock: {
+    marginTop: 14,
+  },
+  slotPeriodFirstBlock: {
+    marginTop: 4,
+  },
+  periodHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     marginBottom: 10,
   },
-  timeGroupTitle: {
+  periodTitle: {
     fontFamily: theme.fonts.semibold,
     fontSize: 13,
-    color: theme.colors.navy,
+    color: theme.colors.darkText,
   },
-  slotButtonsRow: {
+  slotsGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
   },
   slotPill: {
-    flex: 1,
-    height: 42,
-    borderRadius: 12,
-    backgroundColor: theme.colors.cream,
-    borderWidth: 1,
-    borderColor: theme.colors.borderGray,
-    justifyContent: 'center',
-    alignItems: 'center',
     position: 'relative',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: theme.colors.borderGray,
+    backgroundColor: theme.colors.white,
+    minWidth: '47%',
+    flexGrow: 1,
+    alignItems: 'center',
   },
   slotPillSelected: {
-    backgroundColor: theme.colors.purple,
     borderColor: theme.colors.purple,
+    backgroundColor: theme.colors.purpleBg,
   },
   slotPillDisabled: {
-    backgroundColor: '#F3F4F6',
-    borderColor: '#E5E7EB',
+    opacity: 0.5,
+    backgroundColor: theme.colors.bgLight,
+  },
+  slotPillText: {
+    fontFamily: theme.fonts.semibold,
+    fontSize: 12.5,
+    color: theme.colors.navy,
+  },
+  slotPillTextSelected: {
+    color: theme.colors.purple,
   },
   fastestTag: {
-    position: 'absolute',
-    top: -9,
-    backgroundColor: '#FEF08A',
-    paddingVertical: 1,
-    paddingHorizontal: 6,
+    marginTop: 4,
+    backgroundColor: theme.colors.yellowBg,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
     borderRadius: 8,
   },
   fastestTagText: {
     fontFamily: theme.fonts.bold,
-    fontSize: 8.5,
-    color: '#854D0E',
+    fontSize: 9.5,
+    color: theme.colors.moodConfusedText,
   },
-  slotText: {
-    fontFamily: theme.fonts.bold,
+  stateContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 24,
+    gap: 8,
+  },
+  stateText: {
+    fontFamily: theme.fonts.medium,
+    fontSize: 13,
+    color: theme.colors.gray,
+    textAlign: 'center',
+  },
+  errorText: {
+    fontFamily: theme.fonts.medium,
+    fontSize: 13,
+    color: theme.colors.red,
+    textAlign: 'center',
+  },
+  retryBtn: {
+    marginTop: 4,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 16,
+    backgroundColor: theme.colors.purpleBg,
+  },
+  retryBtnText: {
+    fontFamily: theme.fonts.semibold,
     fontSize: 12.5,
+    color: theme.colors.purple,
+  },
+  bottomFooter: {
+    backgroundColor: theme.colors.white,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.borderGray,
+    shadowColor: theme.colors.pureBlack,
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 8,
+  },
+  footerInfoCol: {
+    flex: 1,
+    paddingRight: 12,
+  },
+  footerPriceText: {
+    fontFamily: theme.fonts.bold,
+    fontSize: 18,
     color: theme.colors.navy,
   },
-  slotTextDisabled: {
-    color: '#9CA3AF',
+  footerSubText: {
+    fontFamily: theme.fonts.medium,
+    fontSize: 11.5,
+    color: theme.colors.gray,
+  },
+  continueBtn: {
+    backgroundColor: theme.colors.purple,
+    paddingVertical: 13,
+    paddingHorizontal: 28,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  continueBtnDisabled: {
+    backgroundColor: theme.colors.lightGray,
+  },
+  continueBtnText: {
+    fontFamily: theme.fonts.bold,
+    fontSize: 14,
+    color: theme.colors.white,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: theme.colors.darkSlateAlpha50,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
@@ -207,83 +283,51 @@ export const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: theme.colors.white,
     borderRadius: 20,
-    padding: 20,
+    padding: 18,
   },
-  calendarLegendRow: {
-    flexDirection: 'row',
-    gap: 16,
-    marginBottom: 16,
-  },
-  legendItem: {
+  calendarModalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-  },
-  legendDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  legendText: {
-    fontFamily: theme.fonts.medium,
-    fontSize: 12,
-    color: theme.colors.gray,
-  },
-  calendarMonthRow: {
-    flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 14,
   },
-  calendarMonthTitle: {
+  calendarModalTitle: {
     fontFamily: theme.fonts.bold,
     fontSize: 16,
     color: theme.colors.navy,
   },
-  monthNavButtons: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  monthNavBtn: {
-    padding: 4,
-  },
-  calendarGridRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  calendarDayHeader: {
-    width: 36,
-    textAlign: 'center',
-    fontFamily: theme.fonts.medium,
-    fontSize: 11,
-    color: theme.colors.gray,
-  },
-  calendarGridDates: {
+  calendarGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    gap: 8,
   },
   calendarDateCell: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    justifyContent: 'center',
+    width: '30.5%',
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: theme.colors.borderGray,
     alignItems: 'center',
-    marginVertical: 3,
+    backgroundColor: theme.colors.white,
   },
   calendarDateCellSelected: {
-    backgroundColor: theme.colors.purple,
+    borderColor: theme.colors.purple,
+    backgroundColor: theme.colors.purpleSurfaceLight,
   },
-  calendarDateText: {
-    fontFamily: theme.fonts.semibold,
-    fontSize: 13,
-    color: theme.colors.darkText,
+  calendarDateCellDisabled: {
+    backgroundColor: theme.colors.bgLight,
+    opacity: 0.55,
   },
-  bottomFooter: {
-    padding: 16,
-    backgroundColor: theme.colors.white,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.borderLight,
+  calendarDateCellDay: {
+    fontFamily: theme.fonts.bold,
+    fontSize: 12.5,
+    color: theme.colors.navy,
+  },
+  calendarDateCellSub: {
+    fontFamily: theme.fonts.medium,
+    fontSize: 10.5,
+    color: theme.colors.gray,
+    marginTop: 2,
   },
 });

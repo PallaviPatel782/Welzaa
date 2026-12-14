@@ -8,12 +8,14 @@ interface ExpertSearchBarProps {
   searchText: string;
   onChangeText: (text: string) => void;
   onFilterPress: () => void;
+  placeholder?: string;
 }
 
 export const ExpertSearchBar: React.FC<ExpertSearchBarProps> = ({
   searchText,
   onChangeText,
   onFilterPress,
+  placeholder = 'Search by Categories',
 }) => {
   return (
     <View style={styles.container}>
@@ -21,7 +23,7 @@ export const ExpertSearchBar: React.FC<ExpertSearchBarProps> = ({
         <SearchIconSvg width={18} height={18} color={theme.colors.gray} />
         <TextInput
           style={styles.input}
-          placeholder="Search by Categories"
+          placeholder={placeholder}
           placeholderTextColor={theme.colors.slateGray}
           value={searchText}
           onChangeText={onChangeText}
@@ -75,7 +77,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: theme.colors.accentLime,
+    backgroundColor: theme.colors.green,
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 3,

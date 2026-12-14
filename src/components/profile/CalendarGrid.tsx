@@ -5,36 +5,85 @@ import { theme } from '../../config/theme';
 import ChevronLeftSvg from '../../assets/icons/chevronLeft.svg';
 import ChevronRightSvg from '../../assets/icons/chevronRight.svg';
 
-interface CalendarGridProps {
+export interface CalendarGridProps {
+  currentDate?: Date;
   monthName?: string;
+  selectedStartDate?: string;
+  selectedEndDate?: string;
   selectedRangeStart?: number;
   selectedRangeEnd?: number;
   onPrevMonth?: () => void;
   onNextMonth?: () => void;
+  onSelectDate?: (dateStr: string) => void;
   onSelectDay?: (day: number) => void;
 }
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
+const padZero = (n: number) => String(n).padStart(2, '0');
+
 export const CalendarGrid: React.FC<CalendarGridProps> = ({
-  monthName = 'December 2026',
-  selectedRangeStart = 6,
-  selectedRangeEnd = 15,
+  currentDate = new Date(),
+  monthName,
+  selectedStartDate,
+  selectedEndDate,
+  selectedRangeStart,
+  selectedRangeEnd,
   onPrevMonth,
   onNextMonth,
+  onSelectDate,
   onSelectDay,
 }) => {
-  const daysInMonth = Array.from({ length: 31 }, (_, i) => i + 1);
+  const year = currentDate.getFullYear();
+  const month = currentDate.getMonth();
+
+  const displayMonthTitle =
+    monthName ||
+    currentDate.toLocaleString('en-US', {
+      month: 'long',
+      year: 'numeric',
+    });
+
+  const firstDayOfWeek = new Date(year, month, 1).getDay();
+
+  const daysInCurrentMonth = new Date(year, month + 1, 0).getDate();
+
+  const daysInPrevMonth = new Date(year, month, 0).getDate();
+
+  const prevMonthDays: number[] = [];
+  for (let i = firstDayOfWeek - 1; i >= 0; i--) {
+    prevMonthDays.push(daysInPrevMonth - i);
+  }
+
+  const currentMonthDays = Array.from(
+    { length: daysInCurrentMonth },
+    (_, i) => i + 1,
+  );
+
+  const totalCells = prevMonthDays.length + currentMonthDays.length;
+  const trailingDaysCount = (7 - (totalCells % 7)) % 7;
+  const nextMonthDays = Array.from(
+    { length: trailingDaysCount },
+    (_, i) => i + 1,
+  );
 
   return (
     <View style={styles.container}>
       <View style={styles.monthHeader}>
-        <AppText style={styles.monthTitle}>{monthName}</AppText>
+        <AppText style={styles.monthTitle}>{displayMonthTitle}</AppText>
         <View style={styles.navRow}>
-          <TouchableOpacity style={styles.navBtn} activeOpacity={0.7} onPress={onPrevMonth}>
+          <TouchableOpacity
+            style={styles.navBtn}
+            activeOpacity={0.7}
+            onPress={onPrevMonth}
+          >
             <ChevronLeftSvg width={14} height={14} color={theme.colors.dark} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.navBtn} activeOpacity={0.7} onPress={onNextMonth}>
+          <TouchableOpacity
+            style={styles.navBtn}
+            activeOpacity={0.7}
+            onPress={onNextMonth}
+          >
             <ChevronRightSvg width={14} height={14} color={theme.colors.dark} />
           </TouchableOpacity>
         </View>
@@ -49,35 +98,54 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
       </View>
 
       <View style={styles.datesGrid}>
-        <View style={styles.fadedCell}>
-          <AppText style={styles.fadedDate}>27</AppText>
-        </View>
-        <View style={styles.fadedCell}>
-          <AppText style={styles.fadedDate}>28</AppText>
-        </View>
-        <View style={styles.fadedCell}>
-          <AppText style={styles.fadedDate}>29</AppText>
-        </View>
-        <View style={styles.fadedCell}>
-          <AppText style={styles.fadedDate}>30</AppText>
-        </View>
+        {prevMonthDays.map((prevDay, idx) => (
+          <View key={`prev-${idx}`} style={styles.fadedCell}>
+            <AppText style={styles.fadedDate}>{prevDay}</AppText>
+          </View>
+        ))}
 
-        {daysInMonth.map((dayNum) => {
-          const inRange = dayNum >= selectedRangeStart && dayNum <= selectedRangeEnd;
-          const isStart = dayNum === selectedRangeStart;
-          const isEnd = dayNum === selectedRangeEnd;
+        {currentMonthDays.map(dayNum => {
+          const dateStr = `${year}-${padZero(month + 1)}-${padZero(dayNum)}`;
+
+          const isStart = Boolean(
+            (selectedStartDate && dateStr === selectedStartDate) ||
+              (selectedRangeStart !== undefined &&
+                dayNum === selectedRangeStart),
+          );
+
+          const isEnd = Boolean(
+            (selectedEndDate && dateStr === selectedEndDate) ||
+              (selectedRangeEnd !== undefined && dayNum === selectedRangeEnd),
+          );
+
+          const isSingle = isStart && isEnd;
+
+          const inRange = Boolean(
+            (selectedStartDate &&
+              selectedEndDate &&
+              dateStr >= selectedStartDate &&
+              dateStr <= selectedEndDate) ||
+              (selectedRangeStart !== undefined &&
+                selectedRangeEnd !== undefined &&
+                dayNum >= selectedRangeStart &&
+                dayNum <= selectedRangeEnd),
+          );
 
           return (
             <TouchableOpacity
-              key={dayNum}
+              key={dateStr}
               style={[
                 styles.dateCell,
                 inRange && styles.inRangeCell,
                 isStart && styles.startRangeCell,
                 isEnd && styles.endRangeCell,
+                isSingle && styles.singleDayCell,
               ]}
               activeOpacity={0.7}
-              onPress={() => onSelectDay && onSelectDay(dayNum)}
+              onPress={() => {
+                onSelectDate?.(dateStr);
+                onSelectDay?.(dayNum);
+              }}
             >
               <AppText
                 style={[
@@ -91,6 +159,12 @@ export const CalendarGrid: React.FC<CalendarGridProps> = ({
             </TouchableOpacity>
           );
         })}
+
+        {nextMonthDays.map((nextDay, idx) => (
+          <View key={`next-${idx}`} style={styles.fadedCell}>
+            <AppText style={styles.fadedDate}>{nextDay}</AppText>
+          </View>
+        ))}
       </View>
     </View>
   );
@@ -163,10 +237,17 @@ const styles = StyleSheet.create({
   startRangeCell: {
     borderTopLeftRadius: 16,
     borderBottomLeftRadius: 16,
+    borderTopRightRadius: 0,
+    borderBottomRightRadius: 0,
   },
   endRangeCell: {
     borderTopRightRadius: 16,
     borderBottomRightRadius: 16,
+    borderTopLeftRadius: 0,
+    borderBottomLeftRadius: 0,
+  },
+  singleDayCell: {
+    borderRadius: 16,
   },
   dateText: {
     fontFamily: theme.fonts.semibold,

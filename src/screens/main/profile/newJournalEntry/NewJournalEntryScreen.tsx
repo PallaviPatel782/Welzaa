@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
-import { View, ScrollView, TextInput } from 'react-native';
+import { View, TextInput } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ScreenWrapper } from '../../../../components/layout';
+import { ScreenWrapper, FormContainer } from '../../../../components/layout';
 import { AppHeader, AppText, AppGradientBackground, AppButton } from '../../../../components/common';
 import { theme } from '../../../../config/theme';
 import { MoodSelector, TagSelector } from '../../../../components/profile';
 import Note from '../../../../assets/icons/note.svg';
+import { useJournalTagsQuery } from '../../../../hooks/queries/useJournalQueries';
+import { useCreateJournalMutation } from '../../../../hooks/mutations/useJournalMutations';
+import { useUIStore } from '../../../../store/useUIStore';
 import { styles } from './styles';
 
 export const NewJournalEntryScreen: React.FC = () => {
@@ -14,7 +17,12 @@ export const NewJournalEntryScreen: React.FC = () => {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [moodId, setMoodId] = useState('happy');
-  const [tags, setTags] = useState<string[]>(['Grateful']);
+  const [tags, setTags] = useState<string[]>([]);
+
+  const { data: tagsResponse } = useJournalTagsQuery();
+  const suggestedTags = tagsResponse?.data || [];
+
+  const createJournalMutation = useCreateJournalMutation();
 
   const handleAddTag = (tag: string) => {
     if (!tags.includes(tag)) {
@@ -27,8 +35,39 @@ export const NewJournalEntryScreen: React.FC = () => {
   };
 
   const handleSaveEntry = () => {
-    navigation.goBack();
+    if (createJournalMutation.isPending) return;
+
+    if (!title.trim()) {
+      useUIStore.getState().showToast({
+        type: 'error',
+        message: 'Please enter a title for your journal entry',
+      });
+      return;
+    }
+
+    if (!content.trim()) {
+      useUIStore.getState().showToast({
+        type: 'error',
+        message: 'Please write some thoughts in your journal',
+      });
+      return;
+    }
+
+    createJournalMutation.mutate(
+      {
+        title: title.trim(),
+        content: content.trim(),
+        mood: moodId,
+        tags,
+      },
+      {
+        onSuccess: () => {
+          navigation.goBack();
+        },
+      }
+    );
   };
+
 
   return (
     <ScreenWrapper
@@ -39,9 +78,21 @@ export const NewJournalEntryScreen: React.FC = () => {
       <AppHeader title="New Journal Entry" onBackPress={() => navigation.goBack()} />
 
       <View style={styles.mainContainer}>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
+        <FormContainer
+          style={styles.mainContainer}
           contentContainerStyle={styles.scrollContent}
+          scrollToEndOnKeyboard={true}
+          footer={
+            <View style={styles.bottomButtonContainer}>
+              <AppButton
+                title="SAVE ENTRY"
+                onPress={handleSaveEntry}
+                isLoading={createJournalMutation.isPending}
+                loadingText="Saving entry..."
+                size="large"
+              />
+            </View>
+          }
         >
           <View style={styles.sectionHeaderRow}>
             <Note width={20} height={20} color={theme.colors.dark} />
@@ -81,19 +132,13 @@ export const NewJournalEntryScreen: React.FC = () => {
 
           <TagSelector
             tags={tags}
+            suggestedTags={suggestedTags}
             onAddTag={handleAddTag}
             onRemoveTag={handleRemoveTag}
           />
-        </ScrollView>
-
-        <View style={styles.bottomButtonContainer}>
-          <AppButton
-            title="SAVE ENTRY"
-            onPress={handleSaveEntry}
-            size="large"
-          />
-        </View>
+        </FormContainer>
       </View>
     </ScreenWrapper>
   );
 };
+

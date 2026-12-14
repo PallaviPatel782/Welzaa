@@ -1,5 +1,6 @@
 import { Platform, PermissionsAndroid } from 'react-native';
 import Geolocation from 'react-native-geolocation-service';
+import { ENV } from '../config/env';
 
 export interface LocationData {
   address: string;
@@ -12,7 +13,7 @@ export interface LocationData {
   addressLine?: string;
 }
 
-const GOOGLE_MAPS_API_KEY = 'AIzaSyDddo3JkZylnN2xgSAoLXo1wtuAPps9n2w';
+const GOOGLE_MAPS_API_KEY = ENV.GOOGLE_MAPS_API_KEY;
 
 export const requestLocationPermission = async (): Promise<boolean> => {
   try {
@@ -21,6 +22,16 @@ export const requestLocationPermission = async (): Promise<boolean> => {
       return status === 'granted';
     }
     if (Platform.OS === 'android') {
+      const fineGranted = await PermissionsAndroid.check(
+        PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+      );
+      const coarseGranted = await PermissionsAndroid.check(
+        PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION,
+      );
+      if (fineGranted || coarseGranted) {
+        return true;
+      }
+
       const result = await PermissionsAndroid.requestMultiple([
         PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
         PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION,
@@ -37,10 +48,27 @@ export const requestLocationPermission = async (): Promise<boolean> => {
   }
 };
 
-export const getCurrentLocation = (): Promise<{
+export const getCurrentLocation = async (): Promise<{
   latitude: number;
   longitude: number;
 }> => {
+  const hasPermission = await requestLocationPermission();
+  if (!hasPermission) {
+    console.warn('Location permission not granted, trying IP geolocation...');
+    try {
+      const res = await fetch('https://ipapi.co/json/');
+      const data = await res.json();
+      if (data && data.latitude && data.longitude) {
+        return {
+          latitude: parseFloat(data.latitude),
+          longitude: parseFloat(data.longitude),
+        };
+      }
+    } catch {
+    }
+    return { latitude: 28.8073, longitude: 79.0254 };
+  }
+
   return new Promise((resolve) => {
     try {
       Geolocation.getCurrentPosition(
@@ -115,13 +143,13 @@ export const reverseGeocodeLocation = async (
   signal?: AbortSignal
 ): Promise<LocationData> => {
   const fallbackLocation: LocationData = {
-    address: 'Village Road, Rampur',
-    fullAddress: 'Village Road, Rampur, Uttar Pradesh 244901',
-    latitude: latitude || 28.8073,
-    longitude: longitude || 79.0254,
-    city: 'Rampur',
-    state: 'Uttar Pradesh',
-    pincode: '244901',
+    address: '',
+    fullAddress: '',
+    latitude: latitude || 0,
+    longitude: longitude || 0,
+    city: '',
+    state: '',
+    pincode: '',
   };
 
   if (!latitude || !longitude || isNaN(latitude) || isNaN(longitude)) {

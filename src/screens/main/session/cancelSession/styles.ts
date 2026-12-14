@@ -16,7 +16,7 @@ export const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     marginBottom: 16,
-    shadowColor: '#000000',
+    shadowColor: theme.colors.pureBlack,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
@@ -31,7 +31,7 @@ export const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     marginBottom: 16,
-    shadowColor: '#000000',
+    shadowColor: theme.colors.pureBlack,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
@@ -79,7 +79,6 @@ export const styles = StyleSheet.create({
     marginTop: 1,
   },
 
-  // Notice Box
   noticeBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -102,7 +101,6 @@ export const styles = StyleSheet.create({
     lineHeight: 17,
   },
 
-  // Section titles
   sectionHeader: {
     marginBottom: 12,
   },
@@ -118,7 +116,6 @@ export const styles = StyleSheet.create({
     marginTop: 2,
   },
 
-  // Radio list
   reasonsList: {
     marginBottom: 20,
   },
@@ -132,7 +129,7 @@ export const styles = StyleSheet.create({
     marginBottom: 10,
     borderWidth: 1.5,
     borderColor: 'transparent',
-    shadowColor: '#000000',
+    shadowColor: theme.colors.pureBlack,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.04,
     shadowRadius: 4,
@@ -140,7 +137,7 @@ export const styles = StyleSheet.create({
   },
   selectedReasonCard: {
     borderColor: theme.colors.purple,
-    backgroundColor: '#FAF5FF',
+    backgroundColor: theme.colors.purpleSurfaceLight,
   },
   reasonLeftContent: {
     flexDirection: 'row',
@@ -172,13 +169,12 @@ export const styles = StyleSheet.create({
     marginTop: 2,
   },
 
-  // Radio Button Circle
   radioOuter: {
     width: 22,
     height: 22,
     borderRadius: 11,
     borderWidth: 2,
-    borderColor: '#D0D5DD',
+    borderColor: theme.colors.borderCoolGray,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: theme.colors.white,
@@ -193,7 +189,6 @@ export const styles = StyleSheet.create({
     backgroundColor: theme.colors.purple,
   },
 
-  // Optional Note Area
   noteSection: {
     marginBottom: 24,
   },
@@ -217,7 +212,7 @@ export const styles = StyleSheet.create({
     backgroundColor: theme.colors.white,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#E4E7EC',
+    borderColor: theme.colors.dividerNeutral,
     padding: 12,
     minHeight: 100,
     justifyContent: 'space-between',
@@ -238,7 +233,6 @@ export const styles = StyleSheet.create({
     marginTop: 6,
   },
 
-  // Bottom Fixed Footer
   bottomBar: {
     backgroundColor: theme.colors.white,
     paddingHorizontal: 16,
@@ -264,10 +258,9 @@ export const styles = StyleSheet.create({
     marginRight: 8,
   },
 
-  // Other Modal styles
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: theme.colors.overlayMedium,
     justifyContent: 'flex-end',
   },
   modalContent: {
@@ -291,7 +284,7 @@ export const styles = StyleSheet.create({
     padding: 4,
   },
   modalInput: {
-    backgroundColor: '#F2F4F7',
+    backgroundColor: theme.colors.surfaceNeutralLight,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -309,7 +302,7 @@ export const styles = StyleSheet.create({
   },
   clearBtn: {
     flex: 1,
-    backgroundColor: '#E4E7EC',
+    backgroundColor: theme.colors.dividerNeutral,
     borderRadius: 24,
     height: 48,
     justifyContent: 'center',
@@ -335,28 +328,29 @@ export const styles = StyleSheet.create({
     color: theme.colors.white,
   },
 
-  // Not Allowed Modal styles
   notAllowedContent: {
     backgroundColor: theme.colors.white,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 28,
   },
   alertCard: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: '#FEF3F2',
+    backgroundColor: theme.colors.errorTintBg,
     borderRadius: 14,
     padding: 14,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#FECDCA',
+    borderColor: theme.colors.errorTintBorder,
   },
   redIconCircle: {
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: '#F04438',
+    backgroundColor: theme.colors.errorBright,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -368,13 +362,13 @@ export const styles = StyleSheet.create({
   alertTitle: {
     fontFamily: theme.fonts.bold,
     fontSize: 13,
-    color: '#912018',
+    color: theme.colors.errorDeepText,
     marginBottom: 2,
   },
   alertSubtext: {
     fontFamily: theme.fonts.regular,
     fontSize: 12,
-    color: '#B42318',
+    color: theme.colors.errorActionRed,
     lineHeight: 16,
   },
 });

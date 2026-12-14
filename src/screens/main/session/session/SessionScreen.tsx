@@ -1,33 +1,225 @@
-import React, { useState } from 'react';
-import { View, TouchableOpacity, ScrollView } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import {
+  View,
+  TouchableOpacity,
+  ScrollView,
+  RefreshControl,
+  ActivityIndicator,
+  AppState,
+  AppStateStatus,
+} from 'react-native';
+import { useNavigation, useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { ScreenWrapper } from '../../../../components/layout';
 import { AppText, AppHeader } from '../../../../components/common';
 import { SessionCard } from '../../../../components/session';
 import { theme } from '../../../../config/theme';
 import { SessionTab, SessionData } from '../../../../types';
-import {
-  UPCOMING_SESSIONS,
-  COMPLETED_SESSIONS,
-  CANCELLED_SESSIONS,
-} from '../../../../mock';
+import { useSessionListQuery } from '../../../../hooks';
+import { useNetworkStore } from '../../../../store/useNetworkStore';
 import { styles } from './styles';
 
 interface SessionScreenProps {
   onBack?: () => void;
 }
 
+const mapBookingToSession = (item: any, fallbackTab: SessionTab): SessionData => {
+  const expertName =
+    item.expert?.name ||
+    item.expert?.displayName ||
+    item.doctorName ||
+    'Expert';
+  const specialty =
+    item.expert?.professionalTitle ||
+    item.expert?.speciality ||
+    item.specialty ||
+    item.category ||
+    '';
+  const dateStr = item.date || item.dateTime || '';
+  const timeStr = item.startTime
+    ? (item.endTime ? `${item.startTime} - ${item.endTime}` : item.startTime)
+    : item.time || (item.bookingType === 'instant' || item.sessionType === 'instant' ? 'Immediate' : '');
+  const durationStr =
+    typeof item.durationMinutes === 'number'
+      ? `${item.durationMinutes} min`
+      : typeof item.duration === 'number'
+        ? `${item.duration} min`
+        : item.duration || '';
+  const rawAmount =
+    typeof item.amount === 'object' && item.amount !== null
+      ? (item.amount.finalAmount ?? item.amount.paid ?? item.amount.original)
+      : item.amount ?? item.price;
+  const isOrgCreditSession =
+    item.paymentMethod === 'org_credits' ||
+    Boolean((item as any).isOrgCreditBooking) ||
+    Number((item as any).creditsUsed ?? (item as any).creditUsed ?? 0) > 0;
+  const priceStr = isOrgCreditSession
+    ? `${Number((item as any).creditsUsed ?? (item as any).creditUsed ?? 1)} Credit`
+    : rawAmount !== undefined && rawAmount !== null
+      ? (String(rawAmount).startsWith('₹') ? String(rawAmount) : `₹${rawAmount}`)
+      : '';
+
+  const cancellation = item.cancellation;
+  let cancelledDate = item.cancelledDate;
+  if (!cancelledDate && cancellation?.at) {
+    try {
+      const d = new Date(cancellation.at);
+      cancelledDate = isNaN(d.getTime())
+        ? String(cancellation.at)
+        : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    } catch {
+      cancelledDate = String(cancellation.at);
+    }
+  }
+  const cancelReason = item.cancelReason || cancellation?.reason;
+  const cancelReasonSubtext =
+    item.cancelReasonSubtext ||
+    cancellation?.additionalNote ||
+    (cancellation?.by === 'system' ? 'No expert accepted in time' : undefined);
+
+  const realId = item.id || item._id || item.bookingId || '';
+  const code =
+    item.bookingCode ||
+    (item as any).code ||
+    (item as any).booking_code ||
+    (item.bookingId && !/^[0-9a-fA-F]{24}$/.test(item.bookingId) ? item.bookingId : '') ||
+    `WZ${String(realId).slice(-4).toUpperCase()}`;
+
+  return {
+    ...item,
+    id: realId,
+    _id: realId,
+    sessionId: realId,
+    bookingId: code,
+    bookingCode: code,
+    doctorName: expertName,
+    specialty: specialty.toUpperCase(),
+    date: dateStr,
+    time: timeStr,
+    sessionType:
+      item.bookingType === 'instant' || item.sessionType === 'instant'
+        ? 'Instant Session'
+        : item.channel === 'video'
+          ? 'Video Consultation'
+          : item.channel === 'audio'
+            ? 'Audio Consultation'
+            : item.channel === 'chat'
+              ? 'Chat Consultation'
+              : 'Online Session',
+    price: priceStr,
+    duration: durationStr,
+    amountPaid: priceStr,
+    status: (item.status || fallbackTab).toLowerCase() as any,
+    statusLabel: item.statusLabel,
+    missed: item.missed,
+    missedMessage: item.missed?.message || item.missedMessage,
+    isInstant: item.bookingType === 'instant' || item.sessionType === 'instant',
+    summary: item.expertSummary || item.summary,
+    goals: item.goals,
+    cancelledDate,
+    cancelReason,
+    cancelReasonSubtext,
+    additionalNote: item.additionalNote,
+    profileImage: item.expert?.profileImage || item.profileImage || null,
+    canJoin: item.canJoin,
+    canCancel: item.canCancel,
+    canReschedule: item.canReschedule,
+    canReview: item.canReview,
+    joinMessage: item.joinMessage,
+    cancelMessage: item.cancelMessage,
+    rescheduleMessage: item.rescheduleMessage,
+    refundIfCancelledNow: item.refundIfCancelledNow,
+    review: item.review,
+    cancellation: item.cancellation,
+    amount: item.amount,
+    bookingType: item.bookingType,
+    expert: item.expert,
+  };
+};
+
 export const SessionScreen: React.FC<SessionScreenProps> = ({ onBack }) => {
   const navigation = useNavigation<any>();
+  const isFocused = useIsFocused();
+  const isOnline = useNetworkStore(state => state.isOnline);
+  const checkConnection = useNetworkStore(state => state.checkConnection);
   const [activeTab, setActiveTab] = useState<SessionTab>('upcoming');
+  const [isManualRefreshing, setIsManualRefreshing] = useState<boolean>(false);
+  const lastFocusRefreshRef = useRef<number>(0);
 
-  const getSessionsForActiveTab = (): SessionData[] => {
-    if (activeTab === 'upcoming') return UPCOMING_SESSIONS;
-    if (activeTab === 'completed') return COMPLETED_SESSIONS;
-    return CANCELLED_SESSIONS;
-  };
+  const {
+    data: listResponse,
+    isLoading,
+    refetch,
+  } = useSessionListQuery(activeTab);
 
-  const currentSessions = getSessionsForActiveTab();
+  useFocusEffect(
+    useCallback(() => {
+      if (!isOnline) return;
+      const now = Date.now();
+      if (now - lastFocusRefreshRef.current > 1500) {
+        lastFocusRefreshRef.current = now;
+        refetch();
+      }
+    }, [isOnline, refetch]),
+  );
+
+  useEffect(() => {
+    if (isFocused && isOnline) {
+      refetch();
+    }
+  }, [activeTab, isFocused, isOnline, refetch]);
+
+  useEffect(() => {
+    if (!isFocused || !isOnline) return;
+    const sub = AppState.addEventListener('change', (nextState: AppStateStatus) => {
+      if (nextState === 'active') {
+        refetch();
+      }
+    });
+    return () => sub.remove();
+  }, [isFocused, isOnline, refetch]);
+
+  const apiBookings = useMemo(() => {
+    const raw = listResponse?.data;
+    if (Array.isArray(raw)) return raw;
+    if (Array.isArray((raw as any)?.data)) return (raw as any).data;
+    if (Array.isArray(raw?.bookings)) return raw.bookings;
+    if (Array.isArray(raw?.items)) return raw.items;
+    if (Array.isArray(raw?.sessions)) return raw.sessions;
+    return null;
+  }, [listResponse]);
+
+  const currentSessions: SessionData[] = useMemo(() => {
+    if (!apiBookings) return [];
+    return apiBookings.map((item: any) => mapBookingToSession(item, activeTab));
+  }, [apiBookings, activeTab]);
+
+  const hasPendingUpcoming = useMemo(
+    () =>
+      currentSessions.some(
+        (s: any) =>
+          String(s.searchStatus || '').toLowerCase() === 'searching' ||
+          String(s.status || '').toLowerCase() === 'pending',
+      ),
+    [currentSessions],
+  );
+
+  useEffect(() => {
+    if (!isFocused || !isOnline || activeTab !== 'upcoming' || currentSessions.length === 0) {
+      return;
+    }
+    const intervalMs = hasPendingUpcoming ? 5000 : 20000;
+    const timer = setInterval(() => {
+      refetch();
+    }, intervalMs);
+    return () => clearInterval(timer);
+  }, [
+    isFocused,
+    isOnline,
+    activeTab,
+    currentSessions.length,
+    hasPendingUpcoming,
+    refetch,
+  ]);
 
   const handleSessionPress = (session: SessionData) => {
     navigation.navigate('SessionDetails', { session });
@@ -44,6 +236,24 @@ export const SessionScreen: React.FC<SessionScreenProps> = ({ onBack }) => {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={isManualRefreshing}
+            onRefresh={async () => {
+              setIsManualRefreshing(true);
+              try {
+                const connected = await checkConnection();
+                if (connected) {
+                  await refetch();
+                }
+              } finally {
+                setIsManualRefreshing(false);
+              }
+            }}
+            colors={[theme.colors.purple]}
+            tintColor={theme.colors.purple}
+          />
+        }
       >
         <View style={styles.tabContainer}>
           <TouchableOpacity
@@ -85,7 +295,11 @@ export const SessionScreen: React.FC<SessionScreenProps> = ({ onBack }) => {
               : 'Cancelled Session'}
         </AppText>
 
-        {currentSessions.length === 0 ? (
+        {isLoading && currentSessions.length === 0 ? (
+          <View style={styles.emptyContainer}>
+            <ActivityIndicator size="large" color={theme.colors.purple} />
+          </View>
+        ) : currentSessions.length === 0 ? (
           <View style={styles.emptyContainer}>
             <AppText style={styles.emptyText}>
               No {activeTab} sessions found.

@@ -1,15 +1,22 @@
 import React from 'react';
-import { View, TextInput, StyleSheet } from 'react-native';
+import { View, TextInput, StyleSheet, TouchableOpacity, KeyboardTypeOptions, TextInputProps } from 'react-native';
 import { AppText } from '../common';
 import { theme } from '../../config/theme';
 
-interface InputFieldProps {
+export interface InputFieldProps {
   label?: string;
   value: string;
   onChangeText?: (text: string) => void;
   placeholder?: string;
   icon?: React.ReactNode;
   editable?: boolean;
+  keyboardType?: KeyboardTypeOptions;
+  autoCapitalize?: TextInputProps['autoCapitalize'];
+  autoCorrect?: boolean;
+  maxLength?: number;
+  onPressIcon?: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
 }
 
 export const InputField: React.FC<InputFieldProps> = ({
@@ -19,12 +26,26 @@ export const InputField: React.FC<InputFieldProps> = ({
   placeholder,
   icon,
   editable = true,
+  keyboardType,
+  autoCapitalize,
+  maxLength,
+  onPressIcon,
+  onFocus,
+  onBlur,
 }) => {
   return (
     <View style={styles.container}>
       {label && <AppText style={styles.label}>{label}</AppText>}
       <View style={[styles.inputBox, !editable && styles.disabledBox]}>
-        {icon && <View style={styles.iconContainer}>{icon}</View>}
+        {icon && (
+          onPressIcon ? (
+            <TouchableOpacity onPress={onPressIcon} style={styles.iconContainer} activeOpacity={0.7}>
+              {icon}
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.iconContainer}>{icon}</View>
+          )
+        )}
         <TextInput
           style={styles.input}
           value={value}
@@ -32,6 +53,11 @@ export const InputField: React.FC<InputFieldProps> = ({
           placeholder={placeholder}
           placeholderTextColor={theme.colors.gray}
           editable={editable}
+          keyboardType={keyboardType}
+          autoCapitalize={autoCapitalize}
+          maxLength={maxLength}
+          onFocus={onFocus}
+          onBlur={onBlur}
         />
       </View>
     </View>
@@ -40,7 +66,7 @@ export const InputField: React.FC<InputFieldProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 16,
+    marginBottom: 12,
   },
   label: {
     fontFamily: theme.fonts.semibold,
@@ -52,9 +78,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: theme.colors.borderLight,
+    borderColor: theme.colors.borderGray,
     borderRadius: 12,
-    height: 42,
+    height: 44,
     paddingHorizontal: 14,
     backgroundColor: theme.colors.white,
   },

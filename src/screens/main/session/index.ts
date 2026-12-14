@@ -5,4 +5,5 @@ export * from './videoCall/VideoCallScreen';
 export * from './rescheduleSession/RescheduleSessionScreen';
 export * from './cancelSession/CancelSessionScreen';
 export * from './sessionChat/SessionChatScreen';
+export * from './leaveReview/LeaveReviewScreen';
 

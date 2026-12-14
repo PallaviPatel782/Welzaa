@@ -22,7 +22,7 @@ export const styles = StyleSheet.create({
   },
   questionText: {
     fontFamily: theme.fonts.medium,
-    fontSize: 14,
+    fontSize: 15,
     color: theme.colors.dark,
     flex: 1,
     paddingRight: 12,
@@ -34,8 +34,33 @@ export const styles = StyleSheet.create({
   },
   answerText: {
     fontFamily: theme.fonts.regular,
-    fontSize: 13,
-    color: theme.colors.slateGray,
+    fontSize: 15,
+    color: theme.colors.black,
     lineHeight: 19,
+  },
+  centerContainer: {
+    paddingVertical: 60,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  emptyText: {
+    fontFamily: theme.fonts.medium,
+    fontSize: 14,
+    color: theme.colors.slateGray,
+    textAlign: 'center',
+    marginTop: 12,
+  },
+  retryButton: {
+    marginTop: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    backgroundColor: theme.colors.purple,
+    borderRadius: 8,
+  },
+  retryButtonText: {
+    fontFamily: theme.fonts.semibold,
+    fontSize: 13,
+    color: theme.colors.white,
   },
 });
