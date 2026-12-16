@@ -91,11 +91,30 @@ export interface CustomerUserProfile {
   profileCompletion?: ProfileCompletion;
   onboarding?: CustomerOnboarding;
   isMinor?: boolean;
-  organization?: string | { _id?: string; id?: string; name?: string } | null;
+  isOrgCustomer?: boolean;
+  preventScreenCapture?: boolean;
+  allowScreenCapture?: boolean;
+  organization?:
+    | string
+    | {
+        _id?: string;
+        id?: string;
+        name?: string;
+        type?: string;
+        industry?: string;
+        isActive?: boolean;
+        isSuspended?: boolean;
+        orgTotalCredits?: number;
+        orgUsedCredits?: number;
+        orgAvailableCredits?: number;
+        [key: string]: any;
+      }
+    | null;
   orgCredits?: {
     allocated?: number;
     used?: number;
     remaining?: number;
+    orgAvailableCredits?: number;
     [key: string]: any;
   } | null;
   parentInfo?: {

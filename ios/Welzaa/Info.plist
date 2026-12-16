@@ -45,6 +45,12 @@
 	<string>Welzaa requires camera access to take profile pictures and join video consultations.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Welzaa requires microphone access for audio and video consultations with experts.</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>Welzaa uses calendar access to save your booked consultation sessions to your calendar.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Welzaa uses calendar access to save your booked consultation sessions to your calendar.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Welzaa uses calendar access to save your booked consultation sessions to your calendar.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

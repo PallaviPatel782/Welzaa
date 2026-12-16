@@ -24,21 +24,21 @@ interface WelcomeScreenProps {
 const ONBOARDING_DATA = [
   {
     id: '1',
-    image: require('../../../assets/illustrations/welcome1.png'),
+    image: require('../../../assets/illustrations/welcome1.webp'),
     title: 'Your Well-being\nMatters',
     description:
       'Welzaa is a safe for you to connect, express and take care of your mental well-being.',
   },
   {
     id: '2',
-    image: require('../../../assets/illustrations/welcome2.png'),
+    image: require('../../../assets/illustrations/welcome2.webp'),
     title: 'Find the Right\nExpert for you',
     description:
       'Explore verified experts, read profiles and choose an expert who understands your needs.',
   },
   {
     id: '3',
-    image: require('../../../assets/illustrations/welcome3.png'),
+    image: require('../../../assets/illustrations/welcome3.webp'),
     title: 'Private. Secure.\nAlways Here for You.',
     description:
       'Book sessions easily, chat confidentially and get the support you deserve - anytime, anywhere.',

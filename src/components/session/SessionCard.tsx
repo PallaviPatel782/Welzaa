@@ -9,6 +9,7 @@ import VideoIconSvg from '../../assets/icons/videoIcon.svg';
 import DocumentIconSvg from '../../assets/icons/documentIcon.svg';
 import ClockIconSvg from '../../assets/icons/clockIcon.svg';
 import { getSessionDoctorAvatar } from '../../utils/sessionAvatar';
+import { useCallStore, hasSessionBeenJoined } from '../../store/useCallStore';
 
 interface SessionCardProps {
   session: SessionData;
@@ -34,8 +35,12 @@ export const SessionCard: React.FC<SessionCardProps> = ({ session, onPress }) =>
       (session.statusLabel || '').toLowerCase().includes('waiting') ||
       session.timer?.phase === 'waiting_for_expert');
 
+  const joinedSessionIds = useCallStore((s) => s.joinedSessionIds);
+  const isRejoinSession = hasSessionBeenJoined(session, joinedSessionIds);
+
   const isJoinPhase =
     session.canJoin === true ||
+    isRejoinSession ||
     (session.bookingType === 'instant' &&
       (session.timer?.phase === 'join' ||
         session.status === 'accepted' ||
@@ -166,7 +171,13 @@ export const SessionCard: React.FC<SessionCardProps> = ({ session, onPress }) =>
           ) : isJoinPhase ? (
             <View style={styles.joinReadyBadge}>
               <AppText style={styles.joinReadyText}>
-                {secondsLeft > 0 ? `Join Now (${formattedTimer})` : 'Join Now'}
+                {isRejoinSession
+                  ? secondsLeft > 0
+                    ? `Rejoin (${formattedTimer})`
+                    : 'Rejoin Session'
+                  : secondsLeft > 0
+                    ? `Join Now (${formattedTimer})`
+                    : 'Join Now'}
               </AppText>
             </View>
           ) : session.status === 'cancelled' ? (

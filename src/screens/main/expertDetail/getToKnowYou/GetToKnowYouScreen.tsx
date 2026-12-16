@@ -535,7 +535,27 @@ export const GetToKnowYouScreen: React.FC = () => {
     }
   };
 
-  const handleSubmit = async () => {
+  const buildFormattedAnswers = (answersMap: Record<string, string[]>) =>
+    dynamicQuestions
+      .map((q) => {
+        const qId = String(q.questionId || q.id);
+        const selected = answersMap[qId] || [];
+        return {
+          questionId: qId,
+          selected: Array.isArray(selected) ? selected : [selected],
+        };
+      })
+      .filter((item) => item.selected.length > 0);
+
+  const navigateAfterSkipAll = () => {
+    navigation.navigate('SessionBooked', {
+      expert,
+      bookingData,
+      isQuestionnaireCompleted: false,
+    });
+  };
+
+  const handleSubmit = async (overrideAnswersMap?: Record<string, string[]>) => {
     if (isSubmitting) return;
 
     const currentSetId = String(
@@ -553,19 +573,12 @@ export const GetToKnowYouScreen: React.FC = () => {
       return;
     }
 
-    const formattedAnswers = dynamicQuestions
-      .map((q) => {
-        const qId = String(q.questionId || q.id);
-        const selected = selectedAnswers[qId] || [];
-        return {
-          questionId: qId,
-          selected: Array.isArray(selected) ? selected : [selected],
-        };
-      })
-      .filter((item) => item.selected.length > 0);
+    const formattedAnswers = buildFormattedAnswers(
+      overrideAnswersMap ?? selectedAnswers,
+    );
 
     if (formattedAnswers.length === 0) {
-      handleSkip();
+      navigateAfterSkipAll();
       return;
     }
 
@@ -597,11 +610,26 @@ export const GetToKnowYouScreen: React.FC = () => {
 
   const handleSkip = () => {
     if (isSubmitting) return;
-    navigation.navigate('SessionBooked', {
-      expert,
-      bookingData,
-      isQuestionnaireCompleted: false,
-    });
+
+    const nextAnswers = { ...selectedAnswers };
+    if (currentKey) delete nextAnswers[currentKey];
+    if (currentTextKey) delete nextAnswers[currentTextKey];
+    if (currentQuestion?.id !== undefined) {
+      delete nextAnswers[String(currentQuestion.id)];
+    }
+    setSelectedAnswers(nextAnswers);
+
+    if (currentStepIndex < totalQuestions - 1) {
+      setCurrentStepIndex((prev) => prev + 1);
+      return;
+    }
+
+    const remainingAnswers = buildFormattedAnswers(nextAnswers);
+    if (remainingAnswers.length > 0) {
+      handleSubmit(nextAnswers);
+    } else {
+      navigateAfterSkipAll();
+    }
   };
 
   const handleCloseModal = () => {

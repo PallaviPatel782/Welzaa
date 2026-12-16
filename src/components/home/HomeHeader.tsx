@@ -32,7 +32,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
     <View style={styles.container}>
       <View style={styles.topRow}>
         <Image
-          source={require('../../assets/logos/homelogo.png')}
+          source={require('../../assets/logos/homelogo.webp')}
           style={styles.logoImage}
           resizeMode="contain"
         />

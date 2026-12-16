@@ -71,6 +71,17 @@ export const ExpertTabSelector: React.FC<ExpertTabSelectorProps> = ({
   const marketplaceLabel = marketplaceCard?.label || '';
   const currentCard = isWelzaa ? welzaaCard : marketplaceCard;
 
+  const hasCardContent = Boolean(
+    currentCard &&
+      (currentCard.title ||
+        currentCard.cta?.label ||
+        (Array.isArray(currentCard.steps) && currentCard.steps.length > 0)),
+  );
+
+  if (!Array.isArray(expertCards) || expertCards.length === 0 || !hasCardContent) {
+    return null;
+  }
+
   return (
     <View style={[styles.container, isOrgUser && styles.containerOrg]}>
       {!isOrgUser && (

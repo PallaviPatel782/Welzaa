@@ -1,7 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { theme } from '../../config/theme';
-import BannerSvg from '../../assets/illustrations/banner.svg';
 import ArrowRightSvg from '../../assets/icons/arrowRight.svg';
 
 interface MoodBannerCardProps {
@@ -29,7 +28,11 @@ export const MoodBannerCard: React.FC<MoodBannerCardProps> = ({ onLogMoodPress }
         </View>
 
         <View style={styles.rightIllustration}>
-          <BannerSvg width={135} height={115} />
+          <Image
+            source={require('../../assets/illustrations/banner.webp')}
+            style={{ width: 135, height: 115 }}
+            resizeMode="contain"
+          />
         </View>
       </View>
 

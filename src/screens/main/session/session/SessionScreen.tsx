@@ -143,40 +143,54 @@ export const SessionScreen: React.FC<SessionScreenProps> = ({ onBack }) => {
   const checkConnection = useNetworkStore(state => state.checkConnection);
   const [activeTab, setActiveTab] = useState<SessionTab>('upcoming');
   const [isManualRefreshing, setIsManualRefreshing] = useState<boolean>(false);
-  const lastFocusRefreshRef = useRef<number>(0);
+  const lastFocusRefreshRef = useRef<number>(Date.now());
+  const rateLimitedUntilRef = useRef<number>(0);
 
   const {
     data: listResponse,
     isLoading,
+    isFetching,
+    error,
     refetch,
   } = useSessionListQuery(activeTab);
 
+  useEffect(() => {
+    const status = (error as any)?.statusCode || (error as any)?.response?.status;
+    if (status === 429) {
+      const retrySec = Number((error as any)?.rawResponse?.retryAfter ?? 60);
+      rateLimitedUntilRef.current =
+        Date.now() + Math.max(15, isNaN(retrySec) ? 60 : retrySec) * 1000;
+    } else if (listResponse) {
+      rateLimitedUntilRef.current = 0;
+    }
+  }, [error, listResponse]);
+
   useFocusEffect(
     useCallback(() => {
-      if (!isOnline) return;
+      if (!isOnline || isFetching) return;
       const now = Date.now();
-      if (now - lastFocusRefreshRef.current > 1500) {
+      if (now < rateLimitedUntilRef.current) return;
+      if (now - lastFocusRefreshRef.current > 20000) {
         lastFocusRefreshRef.current = now;
         refetch();
       }
-    }, [isOnline, refetch]),
+    }, [isOnline, isFetching, refetch]),
   );
-
-  useEffect(() => {
-    if (isFocused && isOnline) {
-      refetch();
-    }
-  }, [activeTab, isFocused, isOnline, refetch]);
 
   useEffect(() => {
     if (!isFocused || !isOnline) return;
     const sub = AppState.addEventListener('change', (nextState: AppStateStatus) => {
       if (nextState === 'active') {
-        refetch();
+        const now = Date.now();
+        if (isFetching || now < rateLimitedUntilRef.current) return;
+        if (now - lastFocusRefreshRef.current > 20000) {
+          lastFocusRefreshRef.current = now;
+          refetch();
+        }
       }
     });
     return () => sub.remove();
-  }, [isFocused, isOnline, refetch]);
+  }, [isFocused, isOnline, isFetching, refetch]);
 
   const apiBookings = useMemo(() => {
     const raw = listResponse?.data;
@@ -207,8 +221,11 @@ export const SessionScreen: React.FC<SessionScreenProps> = ({ onBack }) => {
     if (!isFocused || !isOnline || activeTab !== 'upcoming' || currentSessions.length === 0) {
       return;
     }
-    const intervalMs = hasPendingUpcoming ? 5000 : 20000;
+    const intervalMs = hasPendingUpcoming ? 15000 : 45000;
     const timer = setInterval(() => {
+      if (isFetching || Date.now() < rateLimitedUntilRef.current) {
+        return;
+      }
       refetch();
     }, intervalMs);
     return () => clearInterval(timer);
@@ -218,6 +235,7 @@ export const SessionScreen: React.FC<SessionScreenProps> = ({ onBack }) => {
     activeTab,
     currentSessions.length,
     hasPendingUpcoming,
+    isFetching,
     refetch,
   ]);
 

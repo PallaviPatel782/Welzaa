@@ -20,6 +20,7 @@ import {
 import { theme } from '../../../../config/theme';
 import { ENV } from '../../../../config/env';
 import { addSessionToCalendar } from '../../../../utils/calendarHelper';
+import { shareInvoiceAsPdf } from '../../../../utils/invoicePdfHelper';
 import {
   useSessionDetailQuery,
   useJoinBookingMutation,
@@ -27,6 +28,7 @@ import {
 import { queryKeys } from '../../../../hooks/queries/queryKeys';
 import { bookingService } from '../../../../services/bookingService';
 import { showApiToast, getErrorMessage, showAppAlert } from '../../../../utils/error';
+import { useCallStore, hasSessionBeenJoined } from '../../../../store/useCallStore';
 import { InvoiceData } from '../../../../types/api/bookingTypes';
 import { Linking } from 'react-native';
 
@@ -108,6 +110,8 @@ export const SessionDetailsScreen: React.FC = () => {
     status === 'live';
   const bookingType = session.bookingType || (session as any).isInstant ? 'instant' : 'scheduled';
   const isInstant = bookingType === 'instant';
+  const joinedSessionIds = useCallStore((s) => s.joinedSessionIds);
+  const isRejoinSession = hasSessionBeenJoined(session, joinedSessionIds);
 
   const timer = (detail as any)?.timer || (session as any)?.timer;
   const timerPhase = timer?.phase;
@@ -375,6 +379,70 @@ export const SessionDetailsScreen: React.FC = () => {
       }
     } catch (err: any) {
       setIsDownloadingInvoice(false);
+      const amt = typeof session?.amount === 'object' && session?.amount !== null
+        ? session.amount
+        : null;
+      const paidVal = Number(amt?.paid ?? 0);
+      if (amt && paidVal > 0) {
+        const original = Number(amt.original ?? paidVal);
+        const discount = Number(amt.discount ?? 0);
+        const taxable = Number(amt.taxable ?? 0);
+        const gstPercent = Number(amt.gstPercent ?? 0);
+        const gstAmount = Number(amt.gstAmount ?? 0);
+        const finalAmount = Number(amt.finalAmount ?? paidVal);
+        const isGstInclusive =
+          gstAmount > 0 &&
+          taxable > 0 &&
+          Math.abs(taxable + gstAmount - finalAmount) < 0.5 &&
+          Math.abs(original - discount - finalAmount) < 0.5;
+        const lines: Array<{ label: string; amount: number }> = isGstInclusive
+          ? [
+            {
+              label: `${session.durationMinutes || 15} minute session`,
+              amount: original,
+            },
+            ...(discount > 0 ? [{ label: 'Discount', amount: -discount }] : []),
+            {
+              label: `Taxable value`,
+              amount: taxable,
+            },
+            {
+              label:
+                gstPercent > 0 ? `GST (${gstPercent}% included)` : 'GST (included)',
+              amount: gstAmount,
+            },
+          ]
+          : [
+            {
+              label: `${session.durationMinutes || 15} minute session`,
+              amount: original,
+            },
+            ...(discount > 0 ? [{ label: 'Discount', amount: -discount }] : []),
+            ...(gstAmount > 0
+              ? [
+                {
+                  label: gstPercent > 0 ? `GST (${gstPercent}%)` : 'GST',
+                  amount: gstAmount,
+                },
+              ]
+              : []),
+          ];
+        setInvoiceData({
+          invoiceNumber: displayBookingCode,
+          price: original,
+          discount,
+          taxableAmount: taxable,
+          gstPercent,
+          gstAmount,
+          finalAmount,
+          total: paidVal,
+          refunded: Number(amt.refunded ?? 0),
+          paymentStatus: 'paid',
+          lines,
+        });
+        setIsInvoiceModalVisible(true);
+        return;
+      }
       showApiToast('error', getErrorMessage(err, 'Failed to fetch invoice.'));
     }
   };
@@ -417,6 +485,48 @@ export const SessionDetailsScreen: React.FC = () => {
     }
     return items;
   }, [invoiceData, session.durationMinutes]);
+
+  const handleShareInvoice = async () => {
+    if (!invoiceData) return;
+    const invNum = invoiceData.invoiceNumber || invoiceData.invoiceId || displayBookingCode;
+    const totalAmt = formatInvoiceCurrency(
+      Number(invoiceData.total ?? invoiceData.finalAmount ?? invoiceData.amount ?? 0),
+    );
+    const expertName =
+      invoiceData.expertName || session.doctorName || session.expert?.name || 'Welzaa Expert';
+    const refundedVal = Number(invoiceData.refunded ?? 0);
+
+    try {
+      await shareInvoiceAsPdf({
+        invoiceNumber: String(invNum),
+        bookingId: displayBookingCode,
+        expertName,
+        category: session.categoryName || session.category || session.specialty || '',
+        date: session.date ? String(session.date) : '',
+        time: session.startTime || session.time || '',
+        duration: session.durationMinutes
+          ? `${session.durationMinutes} mins`
+          : session.duration
+            ? String(session.duration)
+            : '',
+        paymentMethod: invoiceData.paymentMethod || '',
+        paymentStatus: String(invoiceData.paymentStatus || 'PAID').toUpperCase(),
+        totalFormatted: totalAmt,
+        refundedFormatted: refundedVal > 0 ? formatInvoiceCurrency(refundedVal) : '',
+        pdfUrl: invoiceData.downloadUrl || invoiceData.pdfUrl,
+        lines: invoiceLineItems.map((line) => {
+          const val = Number(line.amount ?? 0);
+          return {
+            label: line.label,
+            amountFormatted: formatInvoiceCurrency(val),
+            isNegative: val < 0,
+          };
+        }),
+      });
+    } catch (err: any) {
+      showApiToast('error', getErrorMessage(err, 'Unable to share invoice PDF.'));
+    }
+  };
 
   const handleLeaveReview = () => {
     navigation.navigate('LeaveReview', {
@@ -633,12 +743,12 @@ export const SessionDetailsScreen: React.FC = () => {
                     </View>
                     <View style={styles.refundTextCol}>
                       <AppText style={styles.refundTitle}>Refund Status: Refunded</AppText>
-                    <AppText style={styles.refundSubtext}>
-                      {(session as any)?.paymentMethod === 'org_credits' ||
-                      Boolean((session as any)?.isOrgCreditBooking)
-                        ? `${refundAmount || 1} Credit has been credited back to your organization pool.`
-                        : `Full refund of ₹${refundAmount} has been credited back to your Welzaa Wallet.`}
-                    </AppText>
+                      <AppText style={styles.refundSubtext}>
+                        {(session as any)?.paymentMethod === 'org_credits' ||
+                          Boolean((session as any)?.isOrgCreditBooking)
+                          ? `${refundAmount || 1} Credit has been credited back to your organization pool.`
+                          : `Full refund of ₹${refundAmount} has been credited back to your Welzaa Wallet.`}
+                      </AppText>
                     </View>
                     <View style={styles.refundPill}>
                       <AppText style={styles.refundPillText}>₹{refundAmount}</AppText>
@@ -789,26 +899,26 @@ export const SessionDetailsScreen: React.FC = () => {
 
               {((isInstant && !canJoin && (secondsLeft <= 0 || joinMessage.toLowerCase().includes('ended') || joinMessage.toLowerCase().includes('expire'))) ||
                 (status === 'missed')) && (
-                <View style={styles.notAttendedCard}>
-                  <View style={styles.notAttendedTitleRow}>
-                    <InfoIconSvg width={18} height={18} color={theme.colors.toastWarningText} />
-                    <AppText style={styles.notAttendedTitle}>Session Not Attended</AppText>
+                  <View style={styles.notAttendedCard}>
+                    <View style={styles.notAttendedTitleRow}>
+                      <InfoIconSvg width={18} height={18} color={theme.colors.toastWarningText} />
+                      <AppText style={styles.notAttendedTitle}>Session Not Attended</AppText>
+                    </View>
+                    <AppText style={styles.notAttendedMessage}>
+                      {joinMessage || 'The 5-minute joining window has expired. The session has ended.'}
+                    </AppText>
+                    <TouchableOpacity
+                      style={styles.historyBtn}
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        queryClient.invalidateQueries({ queryKey: queryKeys.sessions.list() });
+                        navigation.navigate('Main', { screen: 'Session' });
+                      }}
+                    >
+                      <AppText style={styles.historyBtnText}>View Session History</AppText>
+                    </TouchableOpacity>
                   </View>
-                  <AppText style={styles.notAttendedMessage}>
-                    {joinMessage || 'The 5-minute joining window has expired. The session has ended.'}
-                  </AppText>
-                  <TouchableOpacity
-                    style={styles.historyBtn}
-                    activeOpacity={0.85}
-                    onPress={() => {
-                      queryClient.invalidateQueries({ queryKey: queryKeys.sessions.list() });
-                      navigation.navigate('Main', { screen: 'Session' });
-                    }}
-                  >
-                    <AppText style={styles.historyBtnText}>View Session History</AppText>
-                  </TouchableOpacity>
-                </View>
-              )}
+                )}
 
               {Boolean(joinMessage && !canJoin && !isInstant) && (
                 <View style={styles.joinMessageBanner}>
@@ -829,7 +939,11 @@ export const SessionDetailsScreen: React.FC = () => {
                       <ActivityIndicator size="small" color={theme.colors.white} />
                     ) : (
                       <AppText style={styles.joinButtonText}>
-                        {isInstant ? 'Join Now' : 'Join Session'}
+                        {isRejoinSession
+                          ? 'Rejoin Session'
+                          : isInstant
+                            ? 'Join Now'
+                            : 'Join Session'}
                       </AppText>
                     )}
                   </TouchableOpacity>
@@ -918,9 +1032,15 @@ export const SessionDetailsScreen: React.FC = () => {
         title="Invoice Details"
         footer={
           <View style={styles.invoiceFooterRow}>
+            <AppButton
+              title="Share"
+              variant="outline"
+              onPress={handleShareInvoice}
+              style={styles.invoiceHalfBtn}
+            />
             {Boolean(invoiceData?.downloadUrl || invoiceData?.pdfUrl) && (
               <AppButton
-                title="Download PDF"
+                title="PDF"
                 variant="outline"
                 onPress={() => {
                   const url = invoiceData?.downloadUrl || invoiceData?.pdfUrl;

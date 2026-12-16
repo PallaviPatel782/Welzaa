@@ -1,4 +1,5 @@
-import { Linking, NativeModules, Platform } from 'react-native';
+import { Linking, NativeModules, PermissionsAndroid, Platform } from 'react-native';
+import * as AddCalendarEvent from 'react-native-add-calendar-event';
 import { showApiToast } from './error';
 
 export interface CalendarSessionInput {
@@ -100,6 +101,32 @@ const toGoogleCalendarTimestamp = (d: Date): string => {
   );
 };
 
+const ensureAndroidCalendarPermission = async (): Promise<boolean> => {
+  if (Platform.OS !== 'android') return true;
+  try {
+    const readGranted = await PermissionsAndroid.check(
+      PermissionsAndroid.PERMISSIONS.READ_CALENDAR,
+    );
+    const writeGranted = await PermissionsAndroid.check(
+      PermissionsAndroid.PERMISSIONS.WRITE_CALENDAR,
+    );
+    if (readGranted && writeGranted) return true;
+
+    const result = await PermissionsAndroid.requestMultiple([
+      PermissionsAndroid.PERMISSIONS.READ_CALENDAR,
+      PermissionsAndroid.PERMISSIONS.WRITE_CALENDAR,
+    ]);
+    return (
+      result[PermissionsAndroid.PERMISSIONS.READ_CALENDAR] ===
+        PermissionsAndroid.RESULTS.GRANTED &&
+      result[PermissionsAndroid.PERMISSIONS.WRITE_CALENDAR] ===
+        PermissionsAndroid.RESULTS.GRANTED
+    );
+  } catch {
+    return false;
+  }
+};
+
 export const addSessionToCalendar = async (input: CalendarSessionInput): Promise<void> => {
   const startDate = parseSessionStartDate(input);
   const durationMins = Number(input.durationMinutes) > 0 ? Number(input.durationMinutes) : 15;
@@ -119,17 +146,23 @@ export const addSessionToCalendar = async (input: CalendarSessionInput): Promise
     ? 'Offline Clinic Visit'
     : 'Welzaa App (Online Consultation)';
 
-  if (Platform.OS === 'android' && NativeModules.CalendarModule?.addEvent) {
-    try {
-      await NativeModules.CalendarModule.addEvent(
-        title,
-        description,
-        location,
-        startDate.getTime(),
-        endDate.getTime(),
-      );
-      return;
-    } catch {
+  if (NativeModules.AddCalendarEvent?.presentEventCreatingDialog) {
+    const hasPermission = await ensureAndroidCalendarPermission();
+    if (hasPermission) {
+      try {
+        const result = await AddCalendarEvent.presentEventCreatingDialog({
+          title,
+          startDate: startDate.toISOString(),
+          endDate: endDate.toISOString(),
+          location,
+          notes: description,
+        });
+        if (result?.action === 'SAVED') {
+          showApiToast('success', 'Session added to your calendar.');
+        }
+        return;
+      } catch {
+      }
     }
   }
 

@@ -41,6 +41,18 @@ export const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 19,
   },
+  retryBtn: {
+    marginTop: 14,
+    backgroundColor: theme.colors.purple,
+    paddingHorizontal: 22,
+    paddingVertical: 10,
+    borderRadius: 20,
+  },
+  retryBtnText: {
+    fontFamily: theme.fonts.bold,
+    fontSize: 13,
+    color: theme.colors.white,
+  },
   topHeaderBackground: {
     backgroundColor: theme.colors.cream,
     zIndex: 10,
@@ -118,5 +130,10 @@ export const styles = StyleSheet.create({
     fontSize: 10,
     color: theme.colors.purple,
     marginTop: 3,
+  },
+  loadingStateBox: {
+    paddingVertical: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

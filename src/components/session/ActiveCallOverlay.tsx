@@ -50,6 +50,7 @@ import CameraOffIconSvg from '../../assets/icons/cameraOffIcon.svg';
 import CameraIconSvg from '../../assets/icons/cameraIcon.svg';
 import MicIconSvg from '../../assets/icons/micIcon.svg';
 import MicOffIconSvg from '../../assets/icons/micOffIcon.svg';
+import SpeakerIconSvg from '../../assets/icons/speakerIcon.svg';
 import ChatBubbleIconSvg from '../../assets/icons/chatBubbleIcon.svg';
 import ClockIconSvg from '../../assets/icons/clockIcon.svg';
 import HeadsetIconSvg from '../../assets/icons/headsetIcon.svg';
@@ -123,7 +124,10 @@ const ActiveRoomContent: React.FC<ActiveRoomContentProps> = ({
   const [hasExpertJoined, setHasExpertJoined] = useState<boolean>(false);
   const [wasEverConnected, setWasEverConnected] = useState<boolean>(false);
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
-  const initialPopupX = Math.max(12, screenWidth - 274);
+  const isCompactScreen = screenWidth <= 375;
+  const pipCardWidth = isCompactScreen ? 132 : 144;
+  const pipCardHeight = isCompactScreen ? 196 : 214;
+  const initialPopupX = Math.max(12, screenWidth - pipCardWidth - 16);
   const initialPopupY = topInset + 54;
   const pan = useRef(new Animated.ValueXY({ x: initialPopupX, y: initialPopupY })).current;
   const panPosRef = useRef<{ x: number; y: number }>({ x: initialPopupX, y: initialPopupY });
@@ -131,26 +135,67 @@ const ActiveRoomContent: React.FC<ActiveRoomContentProps> = ({
   const hasAutoEndedRef = useRef<boolean>(false);
   const remainingSecondsRef = useRef<number | null>(null);
 
+  const initialSelfPipX = Math.max(12, screenWidth - 121);
+  const initialSelfPipY = 68;
+  const selfPipPan = useRef(
+    new Animated.ValueXY({ x: initialSelfPipX, y: initialSelfPipY }),
+  ).current;
+  const selfPipPosRef = useRef<{ x: number; y: number }>({
+    x: initialSelfPipX,
+    y: initialSelfPipY,
+  });
+  const selfPipDragStartRef = useRef<{ x: number; y: number }>({
+    x: initialSelfPipX,
+    y: initialSelfPipY,
+  });
+
   const panResponder = useMemo(
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, gesture) =>
+          Math.abs(gesture.dx) > 6 || Math.abs(gesture.dy) > 6,
+        onMoveShouldSetPanResponderCapture: (_, gesture) =>
           Math.abs(gesture.dx) > 6 || Math.abs(gesture.dy) > 6,
         onPanResponderGrant: () => {
           dragStartPosRef.current = { ...panPosRef.current };
         },
         onPanResponderMove: (_, gesture) => {
           const minX = 8;
-          const maxX = Math.max(8, screenWidth - 260);
+          const maxX = Math.max(8, screenWidth - pipCardWidth - 8);
           const minY = topInset + 8;
-          const maxY = Math.max(minY, screenHeight - 130);
+          const maxY = Math.max(minY, screenHeight - pipCardHeight - 80);
           const nextX = Math.min(maxX, Math.max(minX, dragStartPosRef.current.x + gesture.dx));
           const nextY = Math.min(maxY, Math.max(minY, dragStartPosRef.current.y + gesture.dy));
           panPosRef.current = { x: nextX, y: nextY };
           pan.setValue({ x: nextX, y: nextY });
         },
       }),
-    [pan, screenWidth, screenHeight, topInset],
+    [pan, screenWidth, screenHeight, topInset, pipCardWidth, pipCardHeight],
+  );
+
+  const selfPipResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: (_, gesture) =>
+          Math.abs(gesture.dx) > 5 || Math.abs(gesture.dy) > 5,
+        onMoveShouldSetPanResponderCapture: (_, gesture) =>
+          Math.abs(gesture.dx) > 5 || Math.abs(gesture.dy) > 5,
+        onPanResponderGrant: () => {
+          selfPipDragStartRef.current = { ...selfPipPosRef.current };
+        },
+        onPanResponderMove: (_, gesture) => {
+          const minX = 12;
+          const maxX = Math.max(12, screenWidth - 117);
+          const minY = 64;
+          const maxY = Math.max(minY, screenHeight - 280);
+          const nextX = Math.min(maxX, Math.max(minX, selfPipDragStartRef.current.x + gesture.dx));
+          const nextY = Math.min(maxY, Math.max(minY, selfPipDragStartRef.current.y + gesture.dy));
+          selfPipPosRef.current = { x: nextX, y: nextY };
+          selfPipPan.setValue({ x: nextX, y: nextY });
+        },
+      }),
+    [selfPipPan, screenWidth, screenHeight],
   );
 
   const durationMinutes = useMemo(() => {
@@ -554,7 +599,7 @@ const ActiveRoomContent: React.FC<ActiveRoomContentProps> = ({
   }, [remoteParticipants.length]);
 
   useEffect(() => {
-    if (!isConnected || timeStage !== 'ended' || hasAutoEndedRef.current) {
+    if (timeStage !== 'ended' || hasAutoEndedRef.current) {
       return;
     }
     onRefreshSessionDetail();
@@ -569,7 +614,7 @@ const ActiveRoomContent: React.FC<ActiveRoomContentProps> = ({
       }
     }, 3500);
     return () => clearTimeout(timeoutId);
-  }, [isConnected, timeStage, onRefreshSessionDetail, onAutoTimeExpired]);
+  }, [timeStage, onRefreshSessionDetail, onAutoTimeExpired]);
 
   const displayTimerValue =
     remainingSeconds !== null ? formatTimer(remainingSeconds) : formatTimer(elapsedSeconds);
@@ -607,6 +652,15 @@ const ActiveRoomContent: React.FC<ActiveRoomContentProps> = ({
   }
 
   if (!isCallScreenVisible) {
+    const hasLiveRemoteVideo =
+      !isAudioOnlyCall &&
+      Boolean(remoteTrack && remoteTrack.publication?.isMuted === false);
+    const isSpeakerActive =
+      selectedAudioOutput === 'speaker' ||
+      selectedAudioOutput === 'force_speaker' ||
+      selectedAudioOutput === 'bluetooth' ||
+      selectedAudioOutput === 'headset';
+
     return (
       <Animated.View
         style={[
@@ -615,37 +669,53 @@ const ActiveRoomContent: React.FC<ActiveRoomContentProps> = ({
         ]}
         {...panResponder.panHandlers}
       >
-        <TouchableOpacity
-          style={localStyles.floatingPill}
-          activeOpacity={0.9}
-          onPress={onMaximizePress}
+        <View
+          style={[
+            localStyles.floatingPipCard,
+            { width: pipCardWidth, height: pipCardHeight },
+          ]}
         >
-          <View style={localStyles.floatingLeft}>
-            <View
-              style={[
-                localStyles.floatingDot,
-                isConnected ? callStyles.statusDotConnected : callStyles.statusDotPending,
-              ]}
-            />
-            <View style={localStyles.floatingTextCol}>
-              <AppText style={localStyles.floatingName} numberOfLines={1}>
-                {participantName}
-              </AppText>
-              <AppText style={localStyles.floatingTimer}>
-                {isConnected
-                  ? `In call • ${displayTimerValue}${timerSuffix}`
-                  : isReconnecting
-                    ? 'Reconnecting...'
-                    : 'Connecting...'}
-              </AppText>
-            </View>
-          </View>
+          <TouchableOpacity
+            style={localStyles.floatingPipMedia}
+            activeOpacity={0.92}
+            onPress={onMaximizePress}
+          >
+            {hasLiveRemoteVideo && remoteTrack ? (
+              <VideoTrack
+                trackRef={remoteTrack}
+                style={callStyles.fullVideo}
+                objectFit="cover"
+                zOrder={0}
+              />
+            ) : (
+              <View style={localStyles.floatingPipPlaceholder}>
+                <ExpertAvatar
+                  uri={expertAvatarUri}
+                  name={participantName}
+                  width={54}
+                  height={54}
+                  borderRadius={27}
+                  fontSize={20}
+                />
+                <AppText style={localStyles.floatingPipName} numberOfLines={1}>
+                  {participantName}
+                </AppText>
+                <AppText style={localStyles.floatingPipTimer} numberOfLines={1}>
+                  {isConnected
+                    ? `${displayTimerValue}${timerSuffix}`
+                    : isReconnecting
+                      ? 'Reconnecting...'
+                      : 'Connecting...'}
+                </AppText>
+              </View>
+            )}
+          </TouchableOpacity>
 
-          <View style={localStyles.floatingActions}>
+          <View style={localStyles.floatingPipControls}>
             <TouchableOpacity
               style={[
-                localStyles.floatingIconBtn,
-                !isMicrophoneEnabled && localStyles.floatingIconBtnMuted,
+                localStyles.floatingPipBtn,
+                !isMicrophoneEnabled && localStyles.floatingPipBtnMuted,
               ]}
               activeOpacity={0.8}
               onPress={handleToggleMic}
@@ -653,19 +723,34 @@ const ActiveRoomContent: React.FC<ActiveRoomContentProps> = ({
               {isMicrophoneEnabled ? (
                 <MicIconSvg width={15} height={15} color={theme.colors.white} />
               ) : (
-                <MicOffIconSvg width={15} height={15} color={theme.colors.white} />
+                <MicOffIconSvg width={15} height={15} color={theme.colors.softRed} />
               )}
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[localStyles.floatingIconBtn, localStyles.floatingEndBtn]}
+              style={[
+                localStyles.floatingPipBtn,
+                isSpeakerActive && localStyles.floatingPipBtnActive,
+              ]}
+              activeOpacity={0.8}
+              onPress={handleToggleSpeaker}
+            >
+              <SpeakerIconSvg
+                width={15}
+                height={15}
+                color={isSpeakerActive ? theme.colors.white : theme.colors.slateGray}
+              />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[localStyles.floatingPipBtn, localStyles.floatingEndBtn]}
               activeOpacity={0.85}
               onPress={onExitPress}
             >
               <PhoneCallIconSvg width={15} height={15} color={theme.colors.white} />
             </TouchableOpacity>
           </View>
-        </TouchableOpacity>
+        </View>
       </Animated.View>
     );
   }
@@ -785,7 +870,13 @@ const ActiveRoomContent: React.FC<ActiveRoomContentProps> = ({
         </View>
       )}
 
-      <View style={callStyles.pipContainer}>
+      <Animated.View
+        style={[
+          callStyles.pipContainer,
+          { transform: [{ translateX: selfPipPan.x }, { translateY: selfPipPan.y }] },
+        ]}
+        {...selfPipResponder.panHandlers}
+      >
         {isCameraEnabled && localTrack?.publication?.track ? (
           <VideoTrack
             trackRef={localTrack}
@@ -816,7 +907,7 @@ const ActiveRoomContent: React.FC<ActiveRoomContentProps> = ({
             <MicOffIconSvg width={12} height={12} color={theme.colors.white} />
           </View>
         )}
-      </View>
+      </Animated.View>
 
       {shouldShowTimeBanner && timeAlertMessage && (
         <View
@@ -1088,6 +1179,7 @@ export const ActiveCallOverlay: React.FC = () => {
 
     const onVideoRoute =
       navigationRef.isReady() && navigationRef.getCurrentRoute()?.name === 'VideoCall';
+    useCallStore.getState().clearJoinedSession(sessionId, sess);
     endCall();
     appQueryClient.invalidateQueries({ queryKey: queryKeys.home.all });
     appQueryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
@@ -1278,6 +1370,11 @@ export const ActiveCallOverlay: React.FC = () => {
     const onVideoRoute =
       navigationRef.isReady() && navigationRef.getCurrentRoute()?.name === 'VideoCall';
     endCall();
+    appQueryClient.invalidateQueries({ queryKey: queryKeys.home.all });
+    appQueryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
+    if (sessionId) {
+      appQueryClient.invalidateQueries({ queryKey: queryKeys.sessions.detail(sessionId) });
+    }
     if (onVideoRoute && navigationRef.isReady()) {
       if (navigationRef.canGoBack()) {
         navigationRef.goBack();
@@ -1304,6 +1401,7 @@ export const ActiveCallOverlay: React.FC = () => {
     }
     const onVideoRoute =
       navigationRef.isReady() && navigationRef.getCurrentRoute()?.name === 'VideoCall';
+    useCallStore.getState().clearJoinedSession(sessionId, sess);
     endCall();
     appQueryClient.invalidateQueries({ queryKey: queryKeys.home.all });
     appQueryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
@@ -1351,6 +1449,7 @@ export const ActiveCallOverlay: React.FC = () => {
     }
     const onVideoRoute =
       navigationRef.isReady() && navigationRef.getCurrentRoute()?.name === 'VideoCall';
+    useCallStore.getState().clearJoinedSession(sessionId, sess);
     endCall();
     appQueryClient.invalidateQueries({ queryKey: queryKeys.home.all });
     appQueryClient.invalidateQueries({ queryKey: queryKeys.sessions.all });
@@ -1537,63 +1636,63 @@ const localStyles = StyleSheet.create({
     left: 0,
     zIndex: 1000,
   },
-  floatingPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: theme.colors.dark,
-    borderRadius: 24,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderWidth: 1.5,
-    borderColor: theme.colors.indicatorGreen,
+  floatingPipCard: {
+    borderRadius: 18,
+    overflow: 'hidden',
+    backgroundColor: theme.colors.callBackdrop,
+    borderWidth: 2,
+    borderColor: theme.colors.white,
     shadowColor: theme.colors.pureBlack,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-    gap: 12,
-    maxWidth: 280,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 10,
   },
-  floatingLeft: {
-    flexDirection: 'row',
+  floatingPipMedia: {
+    flex: 1,
+    backgroundColor: theme.colors.dark,
+  },
+  floatingPipPlaceholder: {
+    flex: 1,
     alignItems: 'center',
-    gap: 8,
-    flexShrink: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+    gap: 6,
+    backgroundColor: theme.colors.dark,
   },
-  floatingDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 4.5,
-  },
-  floatingTextCol: {
-    flexShrink: 1,
-  },
-  floatingName: {
+  floatingPipName: {
     fontFamily: theme.fonts.bold,
     fontSize: 12.5,
     color: theme.colors.white,
+    textAlign: 'center',
   },
-  floatingTimer: {
+  floatingPipTimer: {
     fontFamily: theme.fonts.medium,
     fontSize: 10.5,
     color: theme.colors.slateGray,
+    textAlign: 'center',
   },
-  floatingActions: {
+  floatingPipControls: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'space-around',
+    paddingVertical: 9,
+    paddingHorizontal: 8,
+    backgroundColor: theme.colors.darkSlateAlpha92,
   },
-  floatingIconBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+  floatingPipBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: theme.colors.whiteAlpha16,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  floatingIconBtnMuted: {
-    backgroundColor: theme.colors.red,
+  floatingPipBtnActive: {
+    backgroundColor: theme.colors.whiteAlpha25,
+  },
+  floatingPipBtnMuted: {
+    backgroundColor: theme.colors.whiteAlpha14,
   },
   floatingEndBtn: {
     backgroundColor: theme.colors.red,

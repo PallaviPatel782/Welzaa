@@ -1,8 +1,7 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, Image } from 'react-native';
 import { AppText } from '../common';
 import { theme } from '../../config/theme';
-import JournalEntriesSvg from '../../assets/illustrations/JournalEntries.svg';
 
 export const JournalHeaderBanner: React.FC = () => {
   return (
@@ -14,7 +13,11 @@ export const JournalHeaderBanner: React.FC = () => {
         </AppText>
       </View>
       <View style={styles.illustrationCol}>
-        <JournalEntriesSvg width={90} height={70} />
+        <Image
+          source={require('../../assets/illustrations/JournalEntries.webp')}
+          style={styles.illustrationImg}
+          resizeMode="contain"
+        />
       </View>
     </View>
   );
@@ -50,5 +53,9 @@ const styles = StyleSheet.create({
   illustrationCol: {
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  illustrationImg: {
+    width: 90,
+    height: 70,
   },
 });

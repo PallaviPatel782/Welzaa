@@ -6,12 +6,12 @@ import {
   Modal,
   ActivityIndicator,
   RefreshControl,
+  Image,
 } from 'react-native';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { ScreenWrapper, FormContainer } from '../../../../components/layout';
 import { AppHeader, AppText, AppButton } from '../../../../components/common';
 import { theme } from '../../../../config/theme';
-import CouponSvg from '../../../../assets/illustrations/coupon.svg';
 import CheckIconSvg from '../../../../assets/icons/checkIcon.svg';
 import { styles } from './styles';
 import {
@@ -220,7 +220,11 @@ export const ApplyCouponScreen: React.FC = () => {
             </View>
 
             <View style={styles.topRightCol}>
-              <CouponSvg width={100} height={80} />
+              <Image
+                source={require('../../../../assets/illustrations/coupon.webp')}
+                style={{ width: 100, height: 80 }}
+                resizeMode="contain"
+              />
             </View>
           </View>
 

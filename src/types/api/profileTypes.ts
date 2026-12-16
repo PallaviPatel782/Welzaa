@@ -113,11 +113,30 @@ export interface CustomerProfileData {
     completed?: boolean;
     pendingOptionalSteps?: string[];
   };
-  organization?: string | { _id?: string; id?: string; name?: string } | null;
+  isOrgCustomer?: boolean;
+  preventScreenCapture?: boolean;
+  allowScreenCapture?: boolean;
+  organization?:
+    | string
+    | {
+        _id?: string;
+        id?: string;
+        name?: string;
+        type?: string;
+        industry?: string;
+        isActive?: boolean;
+        isSuspended?: boolean;
+        orgTotalCredits?: number;
+        orgUsedCredits?: number;
+        orgAvailableCredits?: number;
+        [key: string]: any;
+      }
+    | null;
   orgCredits?: {
     allocated?: number;
     used?: number;
     remaining?: number;
+    orgAvailableCredits?: number;
     [key: string]: any;
   } | null;
 }

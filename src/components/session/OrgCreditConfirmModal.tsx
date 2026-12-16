@@ -6,12 +6,12 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   TouchableWithoutFeedback,
+  Image,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../config/theme';
 import { AppText } from '../common';
 import CloseIconSvg from '../../assets/icons/closeIcon.svg';
-import CreditIllustrationSvg from '../../assets/illustrations/credit.svg';
 
 interface OrgCreditConfirmModalProps {
   visible: boolean;
@@ -65,7 +65,11 @@ export const OrgCreditConfirmModal: React.FC<OrgCreditConfirmModalProps> = ({
               </View>
 
               <View style={styles.illustrationWrapper}>
-                <CreditIllustrationSvg width={151} height={125} />
+                <Image
+                  source={require('../../assets/illustrations/credit.webp')}
+                  style={{ width: 151, height: 125 }}
+                  resizeMode="contain"
+                />
               </View>
 
               <AppText

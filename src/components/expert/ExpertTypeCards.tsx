@@ -1,9 +1,8 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { theme } from '../../config/theme';
 
 import HouseSvg from '../../assets/illustrations/house.svg';
-import LeavesSvg from '../../assets/illustrations/leaves.svg';
 import MarketplaceExpertSvg from '../../assets/illustrations/MarketplaceExpert.svg';
 import WelzaaExpertSvg from '../../assets/illustrations/WelzaaExpert.svg';
 
@@ -35,7 +34,11 @@ export const ExpertTypeCards: React.FC<ExpertTypeCardsProps> = ({
         <View style={styles.cardContent}>
           <View style={styles.leftCol}>
             <View style={styles.iconBadge}>
-              <LeavesSvg width={20} height={20} />
+              <Image
+                source={require('../../assets/illustrations/leaves.webp')}
+                style={{ width: 20, height: 20 }}
+                resizeMode="contain"
+              />
             </View>
             <Text style={styles.cardTitle}>
               Welzaa{'\n'}Expert

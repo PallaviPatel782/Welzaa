@@ -1,5 +1,10 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import {
+  View,
+  StyleSheet,
+  TouchableOpacity,
+  useWindowDimensions,
+} from 'react-native';
 import { theme } from '../../config/theme';
 import UserIconSvg from '../../assets/icons/userIcon.svg';
 import StarIconSvg from '../../assets/icons/starIcon.svg';
@@ -21,6 +26,11 @@ export const ExpertCard: React.FC<ExpertCardProps> = ({
   hidePrice = false,
   onPress,
 }) => {
+  const { width: screenWidth } = useWindowDimensions();
+  const isCompact = screenWidth <= 375;
+  const avatarWidth = Math.round(Math.min(102, Math.max(82, screenWidth * 0.24)));
+  const avatarHeight = Math.round(avatarWidth * 1.18);
+
   const effectiveDuration = React.useMemo(() => {
     if (Array.isArray(expert.durations) && expert.durations.length > 0) {
       if (expert.durations.includes(selectedDuration)) {
@@ -52,31 +62,45 @@ export const ExpertCard: React.FC<ExpertCardProps> = ({
     expert.nextSlot &&
     expert.nextSlot !== 'No upcoming slots' &&
     expert.nextSlot !== 'No slots in next 7 days';
+  const reviewLabel = expert.reviewCount === 1 ? 'review' : 'reviews';
 
   return (
     <TouchableOpacity
-      style={styles.card}
+      style={[
+        styles.card,
+        isCompact && styles.cardCompact,
+      ]}
       activeOpacity={0.88}
       onPress={() => onPress && onPress(expert)}
     >
-      <View style={styles.avatarWrapper}>
-        <View style={styles.avatarContainer}>
+      <View
+        style={[
+          styles.avatarWrapper,
+          isCompact && styles.avatarWrapperCompact,
+        ]}
+      >
+        <View
+          style={[
+            styles.avatarContainer,
+            { width: avatarWidth, height: avatarHeight },
+          ]}
+        >
           <ExpertAvatar
             uri={expert.profileImage}
             name={expert.name}
-            width={102}
-            height={120}
-            borderRadius={15}
-            fontSize={32}
+            width={avatarWidth}
+            height={avatarHeight}
+            borderRadius={14}
+            fontSize={isCompact ? 28 : 32}
           />
           <View style={styles.verifiedBadgePosition}>
-            <VerifiedBadge size={18} />
+            <VerifiedBadge size={isCompact ? 16 : 18} />
           </View>
         </View>
       </View>
 
       <View style={styles.detailsContainer}>
-        <AppText style={styles.name} numberOfLines={1}>
+        <AppText style={[styles.name, isCompact && styles.nameCompact]} numberOfLines={1}>
           {expert.name}
         </AppText>
 
@@ -94,9 +118,17 @@ export const ExpertCard: React.FC<ExpertCardProps> = ({
           </View>
         ) : null}
 
-        <View style={styles.infoRow}>
-          <UserIconSvg width={14} height={14} color={theme.colors.gray} />
-          <AppText style={styles.modeText} numberOfLines={1}>
+        <View style={styles.modeInfoRow}>
+          <UserIconSvg
+            width={13}
+            height={13}
+            color={theme.colors.gray}
+            style={styles.modeIcon}
+          />
+          <AppText
+            style={[styles.modeText, isCompact && styles.modeTextCompact]}
+            numberOfLines={2}
+          >
             {modeLabel}
             {expert.isOnline ? (
               <AppText style={styles.availableText}> • Online Now</AppText>
@@ -108,17 +140,20 @@ export const ExpertCard: React.FC<ExpertCardProps> = ({
 
         <View style={styles.infoRow}>
           <StarIconSvg width={13} height={13} style={styles.starIcon} />
-          <AppText style={styles.ratingText}>
+          <AppText
+            style={[styles.ratingText, isCompact && styles.ratingTextCompact]}
+            numberOfLines={1}
+          >
             {expert.rating > 0 ? expert.rating.toFixed(1) : 'New'}{' '}
             <AppText style={styles.reviewsText}>
-              {expert.reviewCount > 0 ? `(${expert.reviewCount} reviews)` : ''}
+              {expert.reviewCount > 0 ? `(${expert.reviewCount} ${reviewLabel})` : ''}
               {Number(expert.experienceYears) > 0 ? ` • ${expert.experienceYears} yrs` : ''}
             </AppText>
           </AppText>
         </View>
 
         <View style={styles.priceRow}>
-          <AppText style={styles.priceText}>
+          <AppText style={[styles.priceText, isCompact && styles.priceTextCompact]} numberOfLines={1}>
             {hidePrice ? '1 Credit ' : `₹ ${displayPrice} `}
             <AppText style={styles.sessionText}>/{effectiveDuration} mins</AppText>
           </AppText>
@@ -131,6 +166,7 @@ export const ExpertCard: React.FC<ExpertCardProps> = ({
 const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: theme.colors.white,
     borderRadius: 18,
     padding: 12,
@@ -144,41 +180,48 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.04,
     shadowRadius: 6,
   },
+  cardCompact: {
+    padding: 10,
+    marginHorizontal: 14,
+  },
   avatarWrapper: {
     position: 'relative',
     marginRight: 12,
+    flexShrink: 0,
+  },
+  avatarWrapperCompact: {
+    marginRight: 10,
   },
   avatarContainer: {
-    width: 102,
-    height: 120,
-    borderRadius: 15,
+    borderRadius: 14,
     overflow: 'hidden',
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
     backgroundColor: theme.colors.imagePlaceholderBg,
   },
-  avatarImage: {
-    width: 102,
-    height: 120,
-  },
   starIcon: {
     marginRight: 4,
+    flexShrink: 0,
   },
   verifiedBadgePosition: {
     position: 'absolute',
-    bottom: 8,
-    right: 4,
+    bottom: 6,
+    right: 6,
   },
   detailsContainer: {
     flex: 1,
-    justifyContent: 'space-between',
+    minWidth: 0,
+    justifyContent: 'center',
   },
   name: {
     fontFamily: theme.fonts.bold,
     fontSize: 15.5,
     color: theme.colors.dark,
     marginBottom: 2,
+  },
+  nameCompact: {
+    fontSize: 14.5,
   },
   title: {
     fontFamily: theme.fonts.semibold,
@@ -189,11 +232,12 @@ const styles = StyleSheet.create({
   },
   categoryPill: {
     alignSelf: 'flex-start',
+    maxWidth: '100%',
     backgroundColor: theme.colors.expertBadgeBg,
     borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 2.5,
-    marginBottom: 6,
+    marginBottom: 5,
   },
   categoryPillText: {
     fontFamily: theme.fonts.bold,
@@ -205,21 +249,44 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 3,
+    minWidth: 0,
+  },
+  modeInfoRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 3,
+    minWidth: 0,
+  },
+  modeIcon: {
+    marginTop: 2,
+    flexShrink: 0,
   },
   modeText: {
+    flex: 1,
+    flexShrink: 1,
     fontFamily: theme.fonts.medium,
     fontSize: 12,
+    lineHeight: 16,
     color: theme.colors.subtextSlate,
-    marginLeft: 4,
+    marginLeft: 5,
+  },
+  modeTextCompact: {
+    fontSize: 11.5,
+    lineHeight: 15,
   },
   availableText: {
     fontFamily: theme.fonts.bold,
     color: theme.colors.darkPurple,
   },
   ratingText: {
+    flex: 1,
+    flexShrink: 1,
     fontFamily: theme.fonts.bold,
     fontSize: 12,
     color: theme.colors.dark,
+  },
+  ratingTextCompact: {
+    fontSize: 11.5,
   },
   reviewsText: {
     fontFamily: theme.fonts.regular,
@@ -232,6 +299,9 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.bold,
     fontSize: 16,
     color: theme.colors.dark,
+  },
+  priceTextCompact: {
+    fontSize: 15,
   },
   sessionText: {
     fontFamily: theme.fonts.medium,

@@ -44,7 +44,6 @@ import CalendarIconSvg from './calendarIcon.svg';
 import CameraIconSvg from './cameraIcon.svg';
 import CameraOffIconSvg from './cameraOffIcon.svg';
 import CancelSvg from './cancel.svg';
-import ChatSvg from './chat.svg';
 import ChatBubbleIconSvg from './chatBubbleIcon.svg';
 import CheckIconSvg from './checkIcon.svg';
 import ChevronDownSvg from './chevronDown.svg';
@@ -58,9 +57,7 @@ import DeleteSvg from './Delete.svg';
 import DocumentIconSvg from './documentIcon.svg';
 import DownloadIconSvg from './downloadIcon.svg';
 import EditSvg from './Edit.svg';
-import EmojiSvg from './emoji.svg';
 import FamilySvg from './family.svg';
-import FamilyLoveSvg from './familylove.svg';
 import FilterIconSvg from './filterIcon.svg';
 import GearIconSvg from './gearIcon.svg';
 import HeadsetIconSvg from './headsetIcon.svg';
@@ -71,13 +68,10 @@ import HomeSvg from './home.svg';
 import IdCardIconSvg from './idCardIcon.svg';
 import IndiaFlagSvg from './indiaFlag.svg';
 import InfoIconSvg from './infoIcon.svg';
-import InfoboxSvg from './infobox.svg';
-import InstantClockIconSvg from './instantClockIcon.svg';
 import LightningIconSvg from './lightningIcon.svg';
 import LocationPinIconSvg from './locationPinIcon.svg';
 import LockIconSvg from './lockIcon.svg';
 import MapPinBadgeSvg from './mapPinBadge.svg';
-import MarketplaceStoreIconSvg from './marketplaceStoreIcon.svg';
 import MicIconSvg from './micIcon.svg';
 import MicOffIconSvg from './micOffIcon.svg';
 import MoonIconSvg from './moonIcon.svg';
@@ -95,7 +89,6 @@ import SessionSvg from './session.svg';
 import ShareIconSvg from './shareIcon.svg';
 import ShieldCheckIconSvg from './shieldCheckIcon.svg';
 import SmileFaceIconSvg from './smileFaceIcon.svg';
-import SOSSvg from './SOS.svg';
 import SparkleStarSvg from './sparkleStar.svg';
 import StarEmptyIconSvg from './starEmptyIcon.svg';
 import StarFilledIconSvg from './starFilledIcon.svg';
@@ -157,7 +150,6 @@ export {
   CameraIconSvg,
   CameraOffIconSvg,
   CancelSvg,
-  ChatSvg,
   ChatBubbleIconSvg,
   CheckIconSvg,
   ChevronDownSvg,
@@ -171,9 +163,7 @@ export {
   DocumentIconSvg,
   DownloadIconSvg,
   EditSvg,
-  EmojiSvg,
   FamilySvg,
-  FamilyLoveSvg,
   FilterIconSvg,
   GearIconSvg,
   HeadsetIconSvg,
@@ -184,13 +174,10 @@ export {
   IdCardIconSvg,
   IndiaFlagSvg,
   InfoIconSvg,
-  InfoboxSvg,
-  InstantClockIconSvg,
   LightningIconSvg,
   LocationPinIconSvg,
   LockIconSvg,
   MapPinBadgeSvg,
-  MarketplaceStoreIconSvg,
   MicIconSvg,
   MicOffIconSvg,
   MoonIconSvg,
@@ -208,7 +195,6 @@ export {
   ShareIconSvg,
   ShieldCheckIconSvg,
   SmileFaceIconSvg,
-  SOSSvg,
   SparkleStarSvg,
   StarEmptyIconSvg,
   StarFilledIconSvg,

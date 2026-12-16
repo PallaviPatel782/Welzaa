@@ -4,12 +4,12 @@ import {
   ScrollView,
   TouchableOpacity,
   BackHandler,
+  Image,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { ScreenWrapper } from '../../../../components/layout';
 import { AppHeader, AppText, ExpertAvatar } from '../../../../components/common';
 import { theme } from '../../../../config/theme';
-import SessionBookedSvg from '../../../../assets/illustrations/sessionbooked.svg';
 import CalendarIconSvg from '../../../../assets/icons/calendarIcon.svg';
 import ClockIconSvg from '../../../../assets/icons/clockIcon.svg';
 import VideoIconSvg from '../../../../assets/icons/videoIcon.svg';
@@ -160,7 +160,11 @@ export const SessionBookedScreen: React.FC = () => {
         contentContainerStyle={styles.scrollContent}
       >
         <View style={styles.illustrationWrapper}>
-          <SessionBookedSvg width={160} height={140} />
+          <Image
+            source={require('../../../../assets/illustrations/sessionbooked.webp')}
+            style={{ width: 160, height: 140 }}
+            resizeMode="contain"
+          />
         </View>
 
         <AppText style={styles.mainTitle}>Your Session is Booked!</AppText>

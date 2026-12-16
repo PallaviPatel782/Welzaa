@@ -8,6 +8,8 @@ import {
   RefreshControl,
   AppState,
   AppStateStatus,
+  ActivityIndicator,
+  TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect, useIsFocused } from '@react-navigation/native';
@@ -33,11 +35,25 @@ import { useAddressStore } from '../../../store/useAddressStore';
 import useAuthStore from '../../../store/useAuthStore';
 import { useNetworkStore } from '../../../store/useNetworkStore';
 import { useCustomerHomeQuery } from '../../../hooks/queries/useHomeQueries';
+import { useCustomerProfileQuery } from '../../../hooks/queries/useProfileQueries';
 import { appQueryClient } from '../../../api/queryClient';
 import { queryKeys } from '../../../hooks/queries/queryKeys';
 import { BannerItem } from '../../../types/api/bannerTypes';
 import { getOnboardingRoute } from '../../../utils/onboardingHelper';
 import { isOrganizationUser } from '../../../utils/orgHelper';
+import { getErrorMessage } from '../../../utils/error';
+
+const isRateLimitError = (err: any): boolean => {
+  const status = err?.statusCode || err?.response?.status || err?.status;
+  if (status === 429) return true;
+  const msg = String(err?.message || err?.rawResponse?.message || '').toLowerCase();
+  return msg.includes('too many requests');
+};
+
+const getRetryAfterMs = (err: any): number => {
+  const sec = Number(err?.rawResponse?.retryAfter ?? err?.retryAfter ?? 60);
+  return Math.max(15, isNaN(sec) ? 60 : sec) * 1000;
+};
 
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
@@ -46,7 +62,8 @@ export const HomeScreen: React.FC = () => {
   const [lastLoggedDate, setLastLoggedDate] = useState<string>('');
   const [isToggleDismissed, setIsToggleDismissed] = useState<boolean>(false);
   const [isManualRefreshing, setIsManualRefreshing] = useState<boolean>(false);
-  const lastFocusRefreshRef = useRef<number>(0);
+  const lastFocusRefreshRef = useRef<number>(Date.now());
+  const rateLimitedUntilRef = useRef<number>(0);
 
   useEffect(() => {
     if (Platform.OS === 'android') {
@@ -59,30 +76,48 @@ export const HomeScreen: React.FC = () => {
   const checkConnection = useNetworkStore(state => state.checkConnection);
 
   const homeQuery = useCustomerHomeQuery();
+  const profileQuery = useCustomerProfileQuery();
   const { refetch: refetchHome } = homeQuery;
+  const { refetch: refetchProfile } = profileQuery;
   const homeData = homeQuery.data?.data;
   const isOrgUser = isOrganizationUser(homeData?.user) || isOrganizationUser(storeUser);
 
+  useEffect(() => {
+    if (homeQuery.error && isRateLimitError(homeQuery.error)) {
+      rateLimitedUntilRef.current = Date.now() + getRetryAfterMs(homeQuery.error);
+    } else if (homeQuery.isSuccess) {
+      rateLimitedUntilRef.current = 0;
+    }
+  }, [homeQuery.error, homeQuery.isSuccess]);
+
   useFocusEffect(
     useCallback(() => {
-      if (!isOnline) return;
+      if (!isOnline || homeQuery.isFetching) return;
       const now = Date.now();
-      if (now - lastFocusRefreshRef.current > 1500) {
+      if (now < rateLimitedUntilRef.current) return;
+      if (now - lastFocusRefreshRef.current > 30000) {
         lastFocusRefreshRef.current = now;
         refetchHome();
+        refetchProfile();
       }
-    }, [isOnline, refetchHome]),
+    }, [isOnline, homeQuery.isFetching, refetchHome, refetchProfile]),
   );
 
   useEffect(() => {
     if (!isFocused || !isOnline) return;
     const sub = AppState.addEventListener('change', (nextState: AppStateStatus) => {
       if (nextState === 'active') {
-        refetchHome();
+        const now = Date.now();
+        if (homeQuery.isFetching || now < rateLimitedUntilRef.current) return;
+        if (now - lastFocusRefreshRef.current > 30000) {
+          lastFocusRefreshRef.current = now;
+          refetchHome();
+          refetchProfile();
+        }
       }
     });
     return () => sub.remove();
-  }, [isFocused, isOnline, refetchHome]);
+  }, [isFocused, isOnline, homeQuery.isFetching, refetchHome, refetchProfile]);
 
   const hasUpcomingSession = Boolean(homeData?.upcomingSession);
   const upcomingStatus = String(homeData?.upcomingSession?.status || '').toLowerCase();
@@ -94,9 +129,12 @@ export const HomeScreen: React.FC = () => {
     if (!isFocused || !isOnline || !hasUpcomingSession) return;
     const isSearchingOrPending =
       upcomingSearchStatus === 'searching' || upcomingStatus === 'pending';
-    const intervalMs = isSearchingOrPending ? 5000 : 20000;
+    const intervalMs = isSearchingOrPending ? 15000 : 60000;
 
     const timer = setInterval(() => {
+      if (homeQuery.isFetching || Date.now() < rateLimitedUntilRef.current) {
+        return;
+      }
       refetchHome();
     }, intervalMs);
 
@@ -107,6 +145,7 @@ export const HomeScreen: React.FC = () => {
     hasUpcomingSession,
     upcomingSearchStatus,
     upcomingStatus,
+    homeQuery.isFetching,
     refetchHome,
   ]);
 
@@ -215,20 +254,19 @@ export const HomeScreen: React.FC = () => {
   };
 
   const handleCategorySelect = (category: CategoryItem) => {
-    const targetViewMode = isOrgUser ? 'welzaa' : 'marketplace';
     if (category.isMore || category.id === 'more') {
       navigation.navigate('Expert', {
-        viewMode: targetViewMode,
+        viewMode: 'welzaa',
         initialCategory: undefined,
       });
       return;
     }
     const catLabel = category.label || category.name || category.id;
     navigation.navigate('Expert', {
-      viewMode: targetViewMode,
+      viewMode: 'welzaa',
       category: catLabel,
       categoryName: catLabel,
-      initialCategory: isOrgUser ? catLabel : undefined,
+      initialCategory: catLabel,
     });
   };
 
@@ -388,7 +426,7 @@ export const HomeScreen: React.FC = () => {
                 try {
                   const connected = await checkConnection();
                   if (connected) {
-                    await refetchHome();
+                    await Promise.all([refetchHome(), refetchProfile()]);
                   }
                 } finally {
                   setIsManualRefreshing(false);
@@ -399,30 +437,64 @@ export const HomeScreen: React.FC = () => {
             />
           }
         >
-          {!isOnline && !homeData && !homeQuery.isLoading && (
+          {!isOnline && !homeData && !homeQuery.isLoading ? (
             <View style={styles.offlineEmptyCard}>
               <AppText style={styles.offlineEmptyTitle}>You are offline</AppText>
               <AppText style={styles.offlineEmptySubtitle}>
                 Connect to the internet to load your personalized home feed. Once loaded, your last data stays saved offline.
               </AppText>
             </View>
-          )}
+          ) : !homeData && homeQuery.isLoading ? (
+            <View style={styles.loadingStateBox}>
+              <ActivityIndicator size="large" color={theme.colors.purple} />
+            </View>
+          ) : !homeData && homeQuery.isError ? (
+            <View style={styles.offlineEmptyCard}>
+              <AppText style={styles.offlineEmptyTitle}>
+                {isRateLimitError(homeQuery.error)
+                  ? 'Too Many Requests'
+                  : 'Unable to Load Home'}
+              </AppText>
+              <AppText style={styles.offlineEmptySubtitle}>
+                {getErrorMessage(
+                  homeQuery.error,
+                  'Unable to load your home feed right now. Please try again shortly.',
+                )}
+              </AppText>
+              <TouchableOpacity
+                style={styles.retryBtn}
+                activeOpacity={0.85}
+                onPress={() => {
+                  rateLimitedUntilRef.current = 0;
+                  lastFocusRefreshRef.current = Date.now();
+                  refetchHome();
+                  refetchProfile();
+                }}
+              >
+                <AppText style={styles.retryBtnText}>Retry</AppText>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <>
+              {Boolean(homeData) && !isMoodLoggedToday && !isToggleDismissed && (
+                <MoodToggleBar
+                  onPress={() => setIsMoodModalVisible(true)}
+                  onClose={() => setIsToggleDismissed(true)}
+                />
+              )}
 
-          {!isMoodLoggedToday && !isToggleDismissed && (
-            <MoodToggleBar
-              onPress={() => setIsMoodModalVisible(true)}
-              onClose={() => setIsToggleDismissed(true)}
-            />
+              {Array.isArray(homeData?.expertCards) && homeData.expertCards.length > 0 && (
+                <ExpertTabSelector
+                  expertCards={homeData.expertCards}
+                  welzaaExpert={homeData?.welzaaExpert}
+                  upcomingSession={upcomingSession}
+                  isOrgUser={isOrgUser}
+                  onGetMatchedPress={handleGetMatchedPress}
+                  onCtaPress={handleCtaPress}
+                />
+              )}
+            </>
           )}
-
-          <ExpertTabSelector
-            expertCards={homeData?.expertCards}
-            welzaaExpert={homeData?.welzaaExpert}
-            upcomingSession={upcomingSession}
-            isOrgUser={isOrgUser}
-            onGetMatchedPress={handleGetMatchedPress}
-            onCtaPress={handleCtaPress}
-          />
 
           <View style={styles.bodyContent}>
             {upcomingSession && (

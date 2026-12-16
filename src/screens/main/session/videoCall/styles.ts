@@ -246,8 +246,8 @@ export const styles = StyleSheet.create({
   },
   pipContainer: {
     position: 'absolute',
-    top: 68,
-    right: 16,
+    top: 0,
+    left: 0,
     width: 105,
     height: 150,
     borderRadius: 16,

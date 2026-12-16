@@ -38,6 +38,10 @@ export const HomeBannerCard: React.FC<HomeBannerCardProps> = ({
 
   const isWelzaa = activeTab === 'welzaa';
 
+  if (!expertCard) {
+    return null;
+  }
+
   const isAvailable = expertCard ? expertCard.available !== false : true;
 
   const startingPrice = expertCard?.startingPrice;
@@ -188,13 +192,13 @@ export const HomeBannerCard: React.FC<HomeBannerCardProps> = ({
         <View style={styles.characterContainer} pointerEvents="none">
           {isWelzaa ? (
             <Image
-              source={require('../../assets/images/welzaaBanner.png')}
+              source={require('../../assets/images/welzaaBanner.webp')}
               style={styles.welzaaCharacterImage}
               resizeMode="contain"
             />
           ) : (
             <Image
-              source={require('../../assets/images/marketplaceBanner.png')}
+              source={require('../../assets/images/marketplaceBanner.webp')}
               style={styles.marketplaceCharacterImage}
               resizeMode="contain"
             />

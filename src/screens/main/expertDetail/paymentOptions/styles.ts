@@ -54,12 +54,12 @@ export const styles = StyleSheet.create({
   },
   methodName: {
     fontFamily: theme.fonts.bold,
-    fontSize: 15,
+    fontSize: 13,
     color: theme.colors.navy,
   },
   methodSubtitle: {
     fontFamily: theme.fonts.medium,
-    fontSize: 12,
+    fontSize: 10,
     color: theme.colors.gray,
     marginTop: 2,
   },

@@ -131,7 +131,27 @@ const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   setUser: (user, options) => {
-    const rawCustomer = (user as any)?.customer || user;
+    const rawInput = user as any;
+    const rawCustomer = rawInput?.customer
+      ? {
+          ...rawInput.customer,
+          ...(rawInput.isOrgCustomer !== undefined
+            ? { isOrgCustomer: rawInput.isOrgCustomer }
+            : {}),
+          ...(rawInput.organization !== undefined
+            ? { organization: rawInput.organization }
+            : {}),
+          ...(rawInput.orgCredits !== undefined
+            ? { orgCredits: rawInput.orgCredits }
+            : {}),
+          ...(rawInput.preventScreenCapture !== undefined
+            ? { preventScreenCapture: rawInput.preventScreenCapture }
+            : {}),
+          ...(rawInput.allowScreenCapture !== undefined
+            ? { allowScreenCapture: rawInput.allowScreenCapture }
+            : {}),
+        }
+      : user;
     if (!rawCustomer) {
       set({ user: null });
       return;
@@ -154,9 +174,19 @@ const useAuthStore = create<AuthState>((set, get) => ({
       ? {
           ...prevUser,
           ...rawCustomer,
-          organization:
-            rawCustomer.organization || prevUser?.organization || null,
-          orgCredits: rawCustomer.orgCredits ?? prevUser?.orgCredits,
+          isOrgCustomer:
+            typeof rawCustomer.isOrgCustomer === 'boolean'
+              ? rawCustomer.isOrgCustomer
+              : prevUser?.isOrgCustomer,
+          organization: rawCustomer.organization
+            ? rawCustomer.organization
+            : rawCustomer.isOrgCustomer === false
+              ? null
+              : prevUser?.organization || null,
+          orgCredits:
+            rawCustomer.orgCredits !== undefined
+              ? rawCustomer.orgCredits
+              : prevUser?.orgCredits,
         }
       : rawCustomer;
 

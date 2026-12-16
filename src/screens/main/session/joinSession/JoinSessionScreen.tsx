@@ -33,6 +33,7 @@ import { getSessionDoctorAvatar } from '../../../../utils/sessionAvatar';
 import { styles } from './styles';
 
 import useAuthStore from '../../../../store/useAuthStore';
+import { useCallStore, hasSessionBeenJoined } from '../../../../store/useCallStore';
 
 export const JoinSessionScreen: React.FC = () => {
   const navigation = useNavigation<any>();
@@ -52,6 +53,8 @@ export const JoinSessionScreen: React.FC = () => {
 
   const storeUser = useAuthStore((state) => state.user);
   const storeIsMinor = useAuthStore((state) => state.isMinor);
+  const joinedSessionIds = useCallStore((state) => state.joinedSessionIds);
+  const isRejoinSession = hasSessionBeenJoined(session, joinedSessionIds);
 
   const isMinor = React.useMemo(() => {
     if (route.params?.isMinor !== undefined) {
@@ -195,7 +198,7 @@ export const JoinSessionScreen: React.FC = () => {
       renderBackground={() => <AppGradientBackground />}
     >
       <AppHeader
-        title="Join Session"
+        title={isRejoinSession ? 'Rejoin Session' : 'Join Session'}
         onBackPress={() => navigation.goBack()}
         backgroundColor="transparent"
       />
@@ -393,7 +396,9 @@ export const JoinSessionScreen: React.FC = () => {
             {isJoining ? (
               <ActivityIndicator size="small" color={theme.colors.white} />
             ) : (
-              <AppText style={styles.greenJoinBtnText}>Join Session</AppText>
+              <AppText style={styles.greenJoinBtnText}>
+                {isRejoinSession ? 'Rejoin Session' : 'Join Session'}
+              </AppText>
             )}
           </TouchableOpacity>
         </View>

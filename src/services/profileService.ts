@@ -33,6 +33,21 @@ const normalizeCustomer = (raw: any): CustomerProfileData => {
   } else if (raw?.customer?.profileCompletion) {
     normalized.profileCompletion = raw.customer.profileCompletion;
   }
+  if (raw?.isOrgCustomer !== undefined) {
+    normalized.isOrgCustomer = Boolean(raw.isOrgCustomer);
+  }
+  if (raw?.organization !== undefined) {
+    normalized.organization = raw.organization;
+  }
+  if (raw?.orgCredits !== undefined) {
+    normalized.orgCredits = raw.orgCredits;
+  }
+  if (raw?.preventScreenCapture !== undefined) {
+    normalized.preventScreenCapture = Boolean(raw.preventScreenCapture);
+  }
+  if (raw?.allowScreenCapture !== undefined) {
+    normalized.allowScreenCapture = Boolean(raw.allowScreenCapture);
+  }
   return normalized;
 };
 
@@ -41,18 +56,31 @@ export const profileService = {
     const res = await apiClient.get<ApiResponse<any>>(
       '/api/v1/customer/profile/me',
     );
-    const rawCustomer = (res.data?.data as any)?.customer || res.data?.data;
+    const rawPayload = (res.data?.data as any) ?? res.data;
     const prevUser = useAuthStore.getState().user;
-    const customer = normalizeCustomer(rawCustomer);
+    const customer = normalizeCustomer(rawPayload);
     const prevId = prevUser?._id || prevUser?.id;
     const nextId = customer?._id || (customer as any)?.id;
     const isSamePrevUser = Boolean(prevId && nextId && String(prevId) === String(nextId));
+    const hasOrgFieldsInResponse =
+      rawPayload?.isOrgCustomer !== undefined ||
+      rawPayload?.organization !== undefined ||
+      rawPayload?.customer?.organization !== undefined;
     const mergedCustomer =
       customer && isSamePrevUser
         ? {
             ...customer,
-            organization: customer.organization || prevUser?.organization || null,
-            orgCredits: customer.orgCredits ?? prevUser?.orgCredits,
+            isOrgCustomer:
+              typeof customer.isOrgCustomer === 'boolean'
+                ? customer.isOrgCustomer
+                : prevUser?.isOrgCustomer,
+            organization: hasOrgFieldsInResponse
+              ? (customer.organization ?? null)
+              : (customer.organization || prevUser?.organization || null),
+            orgCredits:
+              rawPayload?.orgCredits !== undefined
+                ? customer.orgCredits
+                : (customer.orgCredits ?? prevUser?.orgCredits),
           }
         : customer;
     if (mergedCustomer) {

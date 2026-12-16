@@ -82,7 +82,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
         <View style={styles.illustrationContainer}>
           <AppFastImage
-            source={require('../../../assets/illustrations/login.png')}
+            source={require('../../../assets/illustrations/login.webp')}
             style={styles.illustrationImage}
           />
         </View>

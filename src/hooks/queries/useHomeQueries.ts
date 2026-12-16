@@ -8,7 +8,7 @@ export const useCustomerHomeQuery = () => {
   return useQuery<ApiResponse<HomeData>, NormalizedApiError>({
     queryKey: queryKeys.home.data(),
     queryFn: homeService.getHomeData,
-    staleTime: 1000 * 15,
-    refetchOnMount: 'always',
+    staleTime: 1000 * 60,
+    refetchOnMount: true,
   });
 };

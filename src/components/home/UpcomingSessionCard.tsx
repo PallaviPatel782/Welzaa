@@ -7,6 +7,7 @@ import VerifiedBadgeSvg from '../../assets/icons/verifiedBadge.svg';
 import CalendarIconSvg from '../../assets/icons/calendarIcon.svg';
 import ClockIconSvg from '../../assets/icons/clockIcon.svg';
 import { BookingItem } from '../../types/api/bookingTypes';
+import { useCallStore, hasSessionBeenJoined } from '../../store/useCallStore';
 
 interface UpcomingSessionCardProps {
   session?: BookingItem | any | null;
@@ -19,6 +20,8 @@ export const UpcomingSessionCard: React.FC<UpcomingSessionCardProps> = ({
   onJoinPress,
   onCardPress,
 }) => {
+  const joinedSessionIds = useCallStore((s) => s.joinedSessionIds);
+
   if (!session) {
     return null;
   }
@@ -31,6 +34,7 @@ export const UpcomingSessionCard: React.FC<UpcomingSessionCardProps> = ({
   const duration = session.durationMinutes || session.duration || 45;
   const profileImage = session.expert?.profileImage;
   const isSearching = session.searchStatus === 'searching';
+  const isRejoinSession = hasSessionBeenJoined(session, joinedSessionIds);
 
   const handleJoinClick = () => {
     if (isSearching) {
@@ -95,7 +99,9 @@ export const UpcomingSessionCard: React.FC<UpcomingSessionCardProps> = ({
                 <Text style={styles.joinButtonText}>
                   {isSearching
                     ? 'Searching...'
-                    : session.buttonText || session.actionText || session.ctaText || 'Join Session'}
+                    : isRejoinSession
+                      ? 'Rejoin Session'
+                      : session.buttonText || session.actionText || session.ctaText || 'Join Session'}
                 </Text>
               </TouchableOpacity>
             </View>

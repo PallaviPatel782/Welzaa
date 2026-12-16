@@ -5,11 +5,11 @@ import {
   TextInput,
   TouchableOpacity,
   NativeSyntheticEvent,
+  Image,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { HeaderLogo, PrimaryButton, BottomWave } from '../../../components/common';
 import { ScreenWrapper, FormContainer } from '../../../components/layout';
-import OtpSvg from '../../../assets/illustrations/otp.svg';
 import ClockIconSvg from '../../../assets/icons/clockIcon.svg';
 import { theme } from '../../../config/theme';
 import {
@@ -232,7 +232,11 @@ export const OtpScreen: React.FC<OtpScreenProps> = ({
 
         <View style={styles.cardContainer}>
           <View style={styles.illustrationWrapper}>
-            <OtpSvg width="100%" height="100%" viewBox="0 0 297 297" />
+            <Image
+              source={require('../../../assets/illustrations/otp.webp')}
+              style={{ width: '100%', height: '100%' }}
+              resizeMode="contain"
+            />
           </View>
 
           <Text style={styles.title}>

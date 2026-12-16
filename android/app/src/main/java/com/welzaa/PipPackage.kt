@@ -7,7 +7,7 @@ import com.facebook.react.uimanager.ViewManager
 
 class PipPackage : ReactPackage {
   override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> {
-    return listOf(PipModule(reactContext), CalendarModule(reactContext))
+    return listOf(PipModule(reactContext))
   }
 
   override fun createViewManagers(

@@ -34,7 +34,7 @@ export const HeaderLogo: React.FC<HeaderLogoProps> = ({
         </TouchableOpacity>
       )}
       <AppFastImage
-        source={require('../../../assets/logos/logo.png')}
+        source={require('../../../assets/logos/logo.webp')}
         style={[styles.logoImage, imageStyle]}
       />
     </View>

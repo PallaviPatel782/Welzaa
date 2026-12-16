@@ -19,6 +19,10 @@ export const getOrganizationId = (
 export const isOrganizationUser = (
   user?: CustomerUserProfile | Record<string, any> | null,
 ): boolean => {
+  if (!user) return false;
+  if (typeof user.isOrgCustomer === 'boolean') {
+    return user.isOrgCustomer || Boolean(getOrganizationId(user));
+  }
   return Boolean(getOrganizationId(user));
 };
 
@@ -57,6 +61,12 @@ export const getRemainingOrgCredits = (
     }
   }
   if (user?.orgCredits) {
+    if (
+      typeof user.orgCredits.remaining === 'number' &&
+      !isNaN(user.orgCredits.remaining)
+    ) {
+      return Math.max(0, user.orgCredits.remaining);
+    }
     const allocated = Number(user.orgCredits.allocated ?? 0);
     const used = Number(user.orgCredits.used ?? 0);
     return Math.max(0, allocated - used);
